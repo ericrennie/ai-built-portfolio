@@ -80,7 +80,7 @@ tb(slide,
 cards = [
     {
         "num": "1",
-        "color": RED if False else CISCO_BLUE,
+        "color": CISCO_BLUE,
         "icon_color": CISCO_BLUE,
         "title": "Always-On Threshold Guardrails",
         "body": (
