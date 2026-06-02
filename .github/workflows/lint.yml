@@ -1,0 +1,22 @@
+name: lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ruff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ruff
+        run: pip install ruff
+      - name: Lint Python (syntax + obvious errors only)
+        # E9/F63/F7/F82 = syntax errors, undefined names, broken comparisons.
+        # Style nits are out of scope for a portfolio repo.
+        run: ruff check --select E9,F63,F7,F82 .

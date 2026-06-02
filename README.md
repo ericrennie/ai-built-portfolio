@@ -1,5 +1,7 @@
 # AI-built portfolio
 
+[![lint](https://github.com/ericrennie/ai-built-portfolio/actions/workflows/lint.yml/badge.svg)](https://github.com/ericrennie/ai-built-portfolio/actions/workflows/lint.yml)
+
 A working portfolio of small apps, automation scripts, and tooling I built with the help of Claude and GitHub Copilot while working as a Global Technical Marketing Engineer focused on network detection and response (NDR) and security telemetry.
 
 The point of this repo is to show **what I actually ship day-to-day** — Python, a bit of HTML/JS, Splunk content, lab automation, and document generation — not to be a polished open-source product. Most of these were built to solve a real problem for myself or my team, then cleaned up here so others can read and reuse.
