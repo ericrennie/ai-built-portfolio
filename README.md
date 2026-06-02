@@ -4,7 +4,7 @@ A working portfolio of small apps, automation scripts, and tooling I built with 
 
 The point of this repo is to show **what I actually ship day-to-day** — Python, a bit of HTML/JS, Splunk content, lab automation, and document generation — not to be a polished open-source product. Most of these were built to solve a real problem for myself or my team, then cleaned up here so others can read and reuse.
 
-> **Note on sanitization.** This code originally targeted internal Cisco labs and named customers. All customer names, internal hostnames, lab passwords, HEC tokens, and personal absolute paths have been replaced with `example.com` / `REPLACE_WITH_*` / `<PLACEHOLDER>` style markers. None of the code will run unmodified — you have to plug in your own endpoints and credentials. See each app's README for details.
+> **Note on sanitization.** This code originally targeted internal labs and named customers. All customer names, internal hostnames, lab passwords, HEC tokens, and personal absolute paths have been replaced with `example.com` / `REPLACE_WITH_*` / `<PLACEHOLDER>` style markers. None of the code will run unmodified — you have to plug in your own endpoints and credentials. See each app's README for details.
 
 ## What's in here
 
@@ -48,7 +48,7 @@ For anything that talks to an external service (Splunk HEC, Anthropic API, MS Gr
 
 ## Why this repo exists
 
-I wanted a single place to point recruiters and hiring managers at when they ask "show me code you've actually written." None of these are huge — they're the kind of small, sharp tools a working engineer ships when they're trying to make their team faster.
+I wanted a single place to point people to when they ask "show me code you've actually written." None of these are huge — they're the kind of small, sharp tools a working engineer ships when they're trying to make their team faster.
 
 ## License
 
