@@ -1,0 +1,4 @@
+msal
+requests
+boto3
+beautifulsoup4

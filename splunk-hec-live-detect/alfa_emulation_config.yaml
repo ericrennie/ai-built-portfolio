@@ -1,0 +1,48 @@
+# ============================================================
+# Alpha Emulation — Run Configuration
+# Edit this file before running run_alpha_emulation.py
+# ============================================================
+
+# ── Target devices ──────────────────────────────────────────
+# These override any credentials stored inside the scenario YAML.
+# Add or remove targets to match your lab topology.
+targets:
+  SW1:
+    host: 10.0.0.1           # IP of the first NX-OS switch
+    user: REPLACE_WITH_USER
+    password: REPLACE_WITH_PASSWORD
+    type: nxos
+    exec_method: ssh
+
+  SW2:
+    host: 10.0.0.2           # IP of the second NX-OS switch
+    user: REPLACE_WITH_USER
+    password: REPLACE_WITH_PASSWORD
+    type: nxos
+    exec_method: ssh
+
+  C2_Target:
+    host: 10.0.0.3           # IP of the attacker / C2 Linux host
+    user: REPLACE_WITH_USER
+    password: REPLACE_WITH_PASSWORD
+    type: linux
+    exec_method: ssh
+
+# ── Step-file variable substitutions ───────────────────────
+# Any <PLACEHOLDER> in the step file is replaced with these values.
+variables:
+  SW2_IP: 10.0.0.2
+  SW2_User: REPLACE_WITH_USER
+  Attacker_C2_IP: 10.0.0.3
+  C2_User: REPLACE_WITH_USER
+  C2_Password: REPLACE_WITH_PASSWORD
+
+# ── SSH connection settings ─────────────────────────────────
+ssh:
+  port: 22
+  connect_timeout: 15      # seconds to establish TCP+SSH handshake
+  command_timeout: 30      # seconds per individual command
+  step_timeout: 120        # seconds budget for an entire step
+  strict_host_key_checking: false
+  auto_disable_paging: true
+  auto_nxos_config_mode: true

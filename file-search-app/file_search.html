@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>File Search</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0f1117;
+    --surface:  #1a1d27;
+    --border:   #2a2d3e;
+    --accent:   #00bceb;
+    --accent2:  #6c63ff;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --hit:      #fbbf24;
+    --green:    #34d399;
+    --red:      #f87171;
+    --radius:   10px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 28px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo { font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; }
+  .logo span { color: var(--text); }
+
+  /* ── Main layout ── */
+  main { max-width: 960px; margin: 0 auto; padding: 28px 20px; }
+
+  /* ── Search panel ── */
+  .search-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .search-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  #queryInput {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  #queryInput:focus { border-color: var(--accent); }
+  #queryInput::placeholder { color: var(--muted); }
+
+  button {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+  }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-secondary { background: var(--border); color: var(--text); }
+  .btn-danger { background: #7f1d1d; color: var(--red); }
+
+  /* ── Directory bar ── */
+  .dir-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .dir-badge {
+    flex: 1;
+    min-width: 0;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+    color: var(--muted);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dir-badge.selected { color: var(--green); border-color: var(--green); }
+
+  /* ── Filters ── */
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    align-items: center;
+  }
+  .filter-label { color: var(--muted); font-size: 12px; margin-right: 4px; }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: all .15s;
+  }
+  .chip.active { border-color: var(--accent); color: var(--accent); background: rgba(0,188,235,.08); }
+
+  /* ── Search mode ── */
+  .mode-group {
+    display: flex;
+    gap: 0;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    width: fit-content;
+  }
+  .mode-btn {
+    background: var(--bg);
+    color: var(--muted);
+    border: none;
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transition: background .15s, color .15s;
+  }
+  .mode-btn:last-child { border-right: none; }
+  .mode-btn:active { transform: none; }
+  .mode-btn .mode-hint { font-size: 10px; color: var(--muted); font-weight: 400; opacity: .7; }
+  .mode-btn.active {
+    background: rgba(0,188,235,.12);
+    color: var(--accent);
+  }
+  .mode-btn.active .mode-hint { color: var(--accent); opacity: .7; }
+
+  /* ── Status bar ── */
+  #statusBar {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    min-height: 20px;
+  }
+  #statusBar .highlight { color: var(--accent); font-weight: 600; }
+  #statusBar .warn { color: var(--hit); }
+
+  /* ── Progress ── */
+  .progress-wrap {
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    display: none;
+  }
+  .progress-wrap.active { display: block; }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width .3s ease;
+    width: 0%;
+  }
+  @keyframes indeterminate {
+    0%   { transform: translateX(-100%) scaleX(.3); }
+    100% { transform: translateX(400%) scaleX(.3); }
+  }
+  .progress-bar.indeterminate {
+    animation: indeterminate 1.2s infinite ease-in-out;
+    width: 30% !important;
+  }
+
+  /* ── Results ── */
+  #results { display: flex; flex-direction: column; gap: 12px; }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    transition: border-color .15s;
+  }
+  .result-card:hover { border-color: var(--accent); }
+
+  .result-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .rank {
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .result-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    word-break: break-word;
+  }
+  .result-name .ext { color: var(--accent); font-size: 13px; }
+
+  .result-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 4px 0 10px 0;
+    padding-left: 30px;
+  }
+  .meta-pill {
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 7px;
+  }
+  .meta-pill.score { color: var(--green); border-color: rgba(52,211,153,.3); }
+
+  .result-path {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    padding-left: 30px;
+    word-break: break-all;
+  }
+
+  /* ── Open / folder action buttons ── */
+  .result-actions {
+    display: flex;
+    gap: 8px;
+    padding-left: 30px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, color .15s;
+  }
+  .action-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,188,235,.07); }
+  .action-btn:active { transform: scale(.97); }
+  .action-btn.folder:hover { border-color: var(--hit); color: var(--hit); background: rgba(251,191,36,.07); }
+  .action-btn .ab-icon { font-size: 13px; }
+
+  /* ── Sort control ── */
+  .sort-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  #sortSelect {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color .15s;
+  }
+  #sortSelect:focus, #sortSelect:hover { border-color: var(--accent); }
+  .sort-bar .meta-date {
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(12px);
+    background: #1e2130;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    white-space: nowrap;
+    z-index: 999;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .snippets { padding-left: 30px; display: flex; flex-direction: column; gap: 6px; }
+  .snippet {
+    background: var(--bg);
+    border-left: 3px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 0 6px 6px 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #94a3b8;
+    word-break: break-word;
+  }
+  .hit { color: var(--hit); font-weight: 700; background: rgba(251,191,36,.12); border-radius: 3px; padding: 0 2px; }
+
+  /* ── Empty / no-support states ── */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state h3 { font-size: 16px; color: var(--text); margin-bottom: 8px; }
+  .empty-state p { font-size: 13px; line-height: 1.6; max-width: 400px; margin: 0 auto; }
+  .empty-state code {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: monospace;
+    font-size: 12px;
+    color: var(--accent);
+  }
+
+  /* ── Exclude row ── */
+  .exclude-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .exclude-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--red);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .exclude-label .ex-icon {
+    width: 18px;
+    height: 18px;
+    background: rgba(248,113,113,.15);
+    border: 1px solid rgba(248,113,113,.35);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-style: normal;
+  }
+  #excludeInput {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid rgba(248,113,113,.35);
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  #excludeInput:focus { border-color: var(--red); }
+  #excludeInput::placeholder { color: var(--muted); }
+  .excl-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(248,113,113,.12);
+    border: 1px solid rgba(248,113,113,.3);
+    color: var(--red);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .tip {
+    background: rgba(0,188,235,.06);
+    border: 1px solid rgba(0,188,235,.2);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+  .tip strong { color: var(--accent); }
+
+  /* ── CLI panel code rows ── */
+  .cli-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+  }
+  .cli-label {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    min-width: 110px;
+  }
+  .cli-code {
+    flex: 1;
+    font-family: 'SF Mono', 'Menlo', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cli-copy {
+    flex-shrink: 0;
+    background: var(--border);
+    border: none;
+    border-radius: 4px;
+    color: var(--text);
+    font-size: 11px;
+    padding: 3px 9px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+    white-space: nowrap;
+  }
+  .cli-copy:hover { background: var(--accent); color: #000; }
+  .cli-copy:active { transform: scale(.96); }
+
+  /* ── Search guide ── */
+  .guide-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 20px;
+    user-select: none;
+    width: fit-content;
+  }
+  .guide-toggle:hover { opacity: .8; }
+  .guide-toggle .arrow {
+    font-size: 10px;
+    transition: transform .2s;
+    display: inline-block;
+  }
+  .guide-toggle.open .arrow { transform: rotate(90deg); }
+
+  .guide-panel {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .guide-panel.open { display: block; }
+
+  .guide-header {
+    background: rgba(0,188,235,.07);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: .3px;
+  }
+
+  .guide-body {
+    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 640px) { .guide-body { grid-template-columns: 1fr; } }
+
+  .guide-section h4 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .syntax-table { width: 100%; border-collapse: collapse; }
+  .syntax-table tr { border-bottom: 1px solid var(--border); }
+  .syntax-table tr:last-child { border-bottom: none; }
+  .syntax-table td { padding: 7px 6px; font-size: 12px; vertical-align: top; }
+  .syntax-table td:first-child {
+    font-family: monospace;
+    color: var(--accent);
+    white-space: nowrap;
+    padding-right: 14px;
+    font-size: 13px;
+  }
+  .syntax-table td:last-child { color: var(--muted); line-height: 1.5; }
+
+  .examples-list { display: flex; flex-direction: column; gap: 6px; }
+  .example-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+    font-size: 0;
+  }
+  .example-btn:hover { border-color: var(--accent); background: rgba(0,188,235,.06); }
+  .example-btn:active { transform: scale(.99); }
+  .ex-query {
+    display: block;
+    font-family: monospace;
+    font-size: 13px;
+    color: var(--accent);
+    margin-bottom: 3px;
+  }
+  .ex-mode {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 3px;
+    background: rgba(108,99,255,.18);
+    color: var(--accent2);
+    margin-bottom: 3px;
+    font-family: sans-serif;
+  }
+  .ex-mode.content { background: rgba(0,188,235,.12); color: var(--accent); }
+  .ex-desc {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.4;
+    font-family: sans-serif;
+  }
+
+  .guide-footer {
+    border-top: 1px solid var(--border);
+    padding: 11px 20px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">File<span>Search</span></div>
+  <span style="color:var(--muted);font-size:13px">— content-aware document search</span>
+</header>
+
+<main>
+
+  <div class="tip">
+    <strong>How it works:</strong> Pick a folder, type a theme or keywords, and the tool reads
+    inside every document to find matches — not just filenames.
+    Supports <strong>.docx · .xlsx · .pptx · .pdf · .txt · .md · .csv</strong>
+  </div>
+
+  <!-- Guide toggle -->
+  <div class="guide-toggle" id="guideToggle" onclick="toggleGuide()">
+    <span class="arrow">▶</span> Search Guide — syntax &amp; examples
+  </div>
+
+  <!-- Guide panel -->
+  <div class="guide-panel" id="guidePanel">
+    <div class="guide-header">📖 Search Guide</div>
+    <div class="guide-body">
+
+      <!-- Syntax reference -->
+      <div class="guide-section">
+        <h4>Syntax Reference</h4>
+        <table class="syntax-table">
+          <tr>
+            <td>word</td>
+            <td>Find files that contain this single word anywhere inside them</td>
+          </tr>
+          <tr>
+            <td>word1, word2</td>
+            <td>File must contain <em>both</em> words — comma separates required terms</td>
+          </tr>
+          <tr>
+            <td>w1, w2, w3</td>
+            <td>File must contain <em>all three</em> terms to appear in results</td>
+          </tr>
+          <tr>
+            <td>terms | boost</td>
+            <td>Pipe ( | ) marks optional boost words — files with them rank higher but are not required</td>
+          </tr>
+          <tr>
+            <td>w1, w2 | b1, b2</td>
+            <td>Multiple boosts — comma-separate them after the pipe too</td>
+          </tr>
+        </table>
+
+        <h4 style="margin-top:16px">Exclude field <span style="color:var(--red);font-weight:400;text-transform:none;font-size:11px">(the red ✕ input below the search box)</span></h4>
+        <table class="syntax-table">
+          <tr>
+            <td style="color:var(--red)">RFP</td>
+            <td>Skips any file where "RFP" appears in the <strong>filename</strong> (e.g. <em>Cisco_RFP_2025.docx</em>) <em>or</em> inside the <strong>file content</strong> — both are checked</td>
+          </tr>
+          <tr>
+            <td style="color:var(--red)">RFP, draft</td>
+            <td>Each term is an independent blocker — a file is excluded if <em>either</em> word appears anywhere in the name or content</td>
+          </tr>
+          <tr>
+            <td style="color:var(--red)">template, v1, backup</td>
+            <td>Useful for filtering out boilerplate files, old versions, or backup copies</td>
+          </tr>
+        </table>
+
+        <h4 style="margin-top:16px">How scoring works</h4>
+        <table class="syntax-table">
+          <tr><td>Required hit</td><td>+20 pts per occurrence in the document</td></tr>
+          <tr><td>Terms near each other (&lt;300 chars)</td><td>+30 pts proximity bonus</td></tr>
+          <tr><td>Boost word hit</td><td>+10 pts per occurrence (never required)</td></tr>
+          <tr><td>Term in filename</td><td>+10 pts bonus per term</td></tr>
+          <tr><td>Missing required term</td><td>File excluded entirely (score = 0)</td></tr>
+          <tr><td style="color:var(--red)">Exclude term matched</td><td>File removed from results regardless of score — checked against both filename and content</td></tr>
+        </table>
+      </div>
+
+      <!-- Examples -->
+      <div class="guide-section">
+        <h4>Click an example to try it</h4>
+        <div class="examples-list">
+
+          <button class="example-btn" onclick="useExample('content', 'alarms, alerts')">
+            <span class="ex-mode content">CONTENT</span>
+            <span class="ex-query">alarms, alerts</span>
+            <span class="ex-desc">Files that mention both "alarms" and "alerts" — e.g. an SNA alarm reference doc</span>
+          </button>
+
+          <button class="example-btn" onclick="useExample('content', 'alarms, alerts | SNA, Secure Network Analytics')">
+            <span class="ex-mode content">CONTENT</span>
+            <span class="ex-query">alarms, alerts | SNA, Secure Network Analytics</span>
+            <span class="ex-desc">Same as above but ranks higher if the file also mentions SNA or "Secure Network Analytics"</span>
+          </button>
+
+          <button class="example-btn" onclick="useExample('content', 'threshold, baseline | alarm')">
+            <span class="ex-mode content">CONTENT</span>
+            <span class="ex-query">threshold, baseline | alarm</span>
+            <span class="ex-desc">Find docs covering both thresholds and baselining; boost those that also mention alarms</span>
+          </button>
+
+          <button class="example-btn" onclick="useExample('content', 'deployment, configuration | firewall, ASA')">
+            <span class="ex-mode content">CONTENT</span>
+            <span class="ex-query">deployment, configuration | firewall, ASA</span>
+            <span class="ex-desc">Deployment and config docs, ranked higher if they cover firewalls or ASA</span>
+          </button>
+
+          <button class="example-btn" onclick="useExample('content', 'salt typhoon, lateral movement')">
+            <span class="ex-mode content">CONTENT</span>
+            <span class="ex-query">salt typhoon, lateral movement</span>
+            <span class="ex-desc">Threat reports mentioning both Salt Typhoon and lateral movement tactics</span>
+          </button>
+
+          <button class="example-btn" onclick="useExample('filename', 'SNA bandwidth')">
+            <span class="ex-mode">FILENAME</span>
+            <span class="ex-query">SNA bandwidth</span>
+            <span class="ex-desc">Find files whose name contains both "SNA" and "bandwidth"</span>
+          </button>
+
+          <button class="example-btn" onclick="useExample('filename', 'purple team lab')">
+            <span class="ex-mode">FILENAME</span>
+            <span class="ex-query">purple team lab</span>
+            <span class="ex-desc">Find any file with "purple", "team", and "lab" in its name</span>
+          </button>
+
+          <button class="example-btn" onclick="useExample('content', 'alarms, alerts | SNA', 'RFP, draft')">
+            <span class="ex-mode content">CONTENT + EXCLUDE</span>
+            <span class="ex-query">alarms, alerts | SNA &nbsp;✕ RFP, draft</span>
+            <span class="ex-desc">Find alarm/alert docs but skip anything that's an RFP or a draft</span>
+          </button>
+
+          <button class="example-btn" onclick="useExample('content', 'deployment, configuration', 'template, v1, backup')">
+            <span class="ex-mode content">CONTENT + EXCLUDE</span>
+            <span class="ex-query">deployment, configuration &nbsp;✕ template, v1, backup</span>
+            <span class="ex-desc">Deployment docs only — exclude templates, old v1 files, and backups</span>
+          </button>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="guide-footer">
+      💡 <strong>Tip:</strong> Start broad — one or two required terms — then add more to narrow down.
+      &nbsp;|&nbsp; Use <strong>Exclude</strong> to cut noise like RFP, draft, template, or old versions.
+      &nbsp;|&nbsp; Use <strong>Content mode</strong> when you know what the document is <em>about</em>.
+      &nbsp;|&nbsp; Use <strong>Filename mode</strong> when you roughly remember the file's name.
+    </div>
+  </div>
+
+  <div class="search-panel">
+
+    <!-- Search mode -->
+    <div class="mode-group">
+      <button class="mode-btn active" id="modeContent" onclick="setMode('content')">
+        📄 Content search
+        <span class="mode-hint">find keywords inside files</span>
+      </button>
+      <button class="mode-btn" id="modeFilename" onclick="setMode('filename')">
+        🏷 Filename search
+        <span class="mode-hint">match on file name only</span>
+      </button>
+    </div>
+
+    <div class="search-row">
+      <input id="queryInput" type="text"
+             placeholder='e.g. "alarms, alerts"  — separate focus terms with commas'
+             autocomplete="off" spellcheck="false">
+      <button class="btn-primary" id="searchBtn" onclick="startSearch()">Search</button>
+      <button class="btn-danger" id="stopBtn" onclick="stopSearch()" style="display:none">Stop</button>
+    </div>
+
+    <div class="exclude-row">
+      <span class="exclude-label">
+        <span class="ex-icon">✕</span> Exclude (name &amp; content)
+      </span>
+      <input id="excludeInput" type="text"
+             placeholder='e.g. "RFP, draft, template" — skips files where these appear in the filename OR inside the file'
+             autocomplete="off" spellcheck="false">
+    </div>
+
+    <!-- Mode hint -->
+    <div id="modeHint" style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.5">
+      <strong style="color:var(--accent)">Content mode:</strong>
+      Comma-separate your focus terms — e.g. <em>alarms, alerts</em>. Only files containing
+      <em>all</em> terms are returned. Add broad context words after a pipe: <em>alarms, alerts | SNA</em>
+      boosts files that also mention SNA but won't exclude those that don't.
+    </div>
+
+    <!-- Desktop / protected-folder warning + CLI fallback -->
+    <div style="margin-bottom:12px">
+      <div style="font-size:12px;line-height:1.5;padding:9px 12px;background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.25);border-radius:7px 7px 0 0;display:flex;align-items:flex-start;gap:8px">
+        <span style="color:var(--hit);font-size:14px;flex-shrink:0">⚠️</span>
+        <span style="color:var(--muted)">
+          <strong style="color:var(--hit)">Chrome blocks Desktop, Documents &amp; Downloads as the root folder.</strong>
+          Pick a <em>subfolder</em> inside Desktop instead — or use the Terminal commands below to search those locations directly.
+        </span>
+        <button onclick="toggleCliPanel()" id="cliToggleBtn"
+          style="margin-left:auto;flex-shrink:0;background:rgba(251,191,36,.15);border:1px solid rgba(251,191,36,.35);
+                 color:var(--hit);border-radius:5px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">
+          Terminal commands ▾
+        </button>
+      </div>
+
+      <div id="cliPanel" style="display:none;background:#0a0c12;border:1px solid rgba(251,191,36,.25);border-top:none;border-radius:0 0 7px 7px;padding:14px 16px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:10px">
+          Open <strong style="color:var(--text)">Terminal</strong> (⌘ Space → type Terminal → Enter), paste a command and press Enter.
+        </div>
+
+        <!-- Row builder: label, command, id -->
+        <div style="display:flex;flex-direction:column;gap:8px" id="cliRows"></div>
+
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);line-height:1.6">
+          Replace <code style="color:var(--accent);background:rgba(0,188,235,.1);padding:1px 5px;border-radius:3px">YOUR TERMS</code>
+          with your search words. Use commas for multiple required terms:
+          <code style="color:var(--accent);background:rgba(0,188,235,.1);padding:1px 5px;border-radius:3px">--path ~/Desktop</code>
+          searches the whole Desktop,
+          <code style="color:var(--accent);background:rgba(0,188,235,.1);padding:1px 5px;border-radius:3px">--ext xlsx docx</code>
+          limits to those file types.
+        </div>
+      </div>
+    </div>
+
+    <div class="dir-bar">
+      <button class="btn-secondary" id="pickBtn" onclick="pickDirectory()">📂 Choose Folder</button>
+      <div class="dir-badge" id="dirBadge">No folder selected — click Choose Folder</div>
+      <div style="display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px">
+        Top <input id="topN" type="number" value="10" min="1" max="100"
+                   style="width:52px;background:var(--bg);border:1px solid var(--border);border-radius:6px;
+                          padding:4px 8px;color:var(--text);font-size:13px;text-align:center;outline:none">
+      </div>
+    </div>
+
+    <div class="filters" id="extFilters">
+      <span class="filter-label">File types:</span>
+      <span class="chip active" data-ext="docx">.docx</span>
+      <span class="chip active" data-ext="xlsx">.xlsx</span>
+      <span class="chip active" data-ext="pptx">.pptx</span>
+      <span class="chip active" data-ext="pdf">.pdf</span>
+      <span class="chip active" data-ext="txt">.txt</span>
+      <span class="chip active" data-ext="md">.md</span>
+      <span class="chip active" data-ext="csv">.csv</span>
+      <span class="chip" data-ext="doc">.doc</span>
+      <span class="chip" data-ext="xls">.xls</span>
+      <span class="chip" data-ext="ppt">.ppt</span>
+      <span class="chip" data-ext="rtf">.rtf</span>
+      <span class="chip" data-ext="log">.log</span>
+    </div>
+  </div>
+
+  <div id="progressWrap" class="progress-wrap">
+    <div id="progressBar" class="progress-bar indeterminate"></div>
+  </div>
+
+  <div id="statusBar"></div>
+
+  <div class="sort-bar" id="sortBar" style="display:none">
+    <span>Sort by:</span>
+    <select id="sortSelect" onchange="applySort()">
+      <option value="score">Best match (relevance)</option>
+      <option value="newest">Newest first</option>
+      <option value="oldest">Oldest first</option>
+      <option value="name_az">Name A → Z</option>
+      <option value="name_za">Name Z → A</option>
+      <option value="size_desc">Largest first</option>
+      <option value="size_asc">Smallest first</option>
+    </select>
+  </div>
+
+  <div id="results"></div>
+
+</main>
+<div id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// State
+// ─────────────────────────────────────────────────────────────────────────────
+let rootHandle   = null;
+let abortFlag    = false;
+let searchMode   = 'content'; // 'content' | 'filename'
+let allResults   = [];        // full unsorted result set for re-sorting without rescanning
+let lastAllTerms = [];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UI helpers
+// ─────────────────────────────────────────────────────────────────────────────
+function setStatus(html) { document.getElementById('statusBar').innerHTML = html; }
+function showProgress(on) {
+  document.getElementById('progressWrap').classList.toggle('active', on);
+}
+function setBusy(busy) {
+  document.getElementById('searchBtn').disabled = busy;
+  document.getElementById('pickBtn').disabled   = busy;
+  document.getElementById('stopBtn').style.display = busy ? '' : 'none';
+  showProgress(busy);
+}
+
+// Mode switcher
+function setMode(mode) {
+  searchMode = mode;
+  document.getElementById('modeContent').classList.toggle('active',  mode === 'content');
+  document.getElementById('modeFilename').classList.toggle('active', mode === 'filename');
+
+  const hint = document.getElementById('modeHint');
+  const input = document.getElementById('queryInput');
+
+  if (mode === 'content') {
+    hint.innerHTML = `<strong style="color:var(--accent)">Content mode:</strong>
+      Comma-separate required terms — e.g. <em>alarms, alerts</em>. Use <strong>|</strong> for optional boosts:
+      <em>alarms, alerts | SNA</em>. Use the <span style="color:var(--red)">✕ Exclude</span> field
+      to block files containing words like <em>RFP, draft, template</em>.`;
+    input.placeholder = 'e.g. "alarms, alerts"  or  "alarms, alerts | SNA"';
+  } else {
+    hint.innerHTML = `<strong style="color:var(--accent)">Filename mode:</strong>
+      Searches only the file name (not contents). All typed words must appear in the filename.
+      Use the <span style="color:var(--red)">✕ Exclude</span> field to skip filenames containing certain words.`;
+    input.placeholder = 'e.g. "SNA bandwidth"  or  "alarm report 2025"';
+  }
+}
+
+// Chip toggles — span elements, single click
+document.getElementById('extFilters').addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (chip) chip.classList.toggle('active');
+});
+
+// Allow Enter to trigger search
+document.getElementById('queryInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startSearch();
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Directory picker
+// ─────────────────────────────────────────────────────────────────────────────
+async function pickDirectory() {
+  if (!window.showDirectoryPicker) {
+    alert('Your browser does not support the File System Access API.\nPlease use Chrome, Arc, or Edge on macOS.');
+    return;
+  }
+  try {
+    rootHandle = await window.showDirectoryPicker({ mode: 'read' });
+    const badge = document.getElementById('dirBadge');
+    badge.textContent = '📁 ' + rootHandle.name;
+    badge.classList.add('selected');
+    setStatus(`Folder selected: <span class="highlight">${rootHandle.name}</span>`);
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    const isSystemFolder = e.message && e.message.toLowerCase().includes('system');
+    if (isSystemFolder || e.name === 'SecurityError') {
+      setStatus(`<span class="warn">⚠️ Chrome won't open Desktop, Documents or Downloads as the root.</span>
+        &nbsp;Pick a <strong>subfolder inside</strong> that location instead — e.g. open Desktop in Finder,
+        create a folder called <em>Search</em>, move your files there, then pick that folder here.`);
+    } else {
+      setStatus(`<span class="warn">Could not open folder: ${e.message}</span>`);
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ZIP parser — reads Office files (DOCX/XLSX/PPTX) which are ZIP archives
+// ─────────────────────────────────────────────────────────────────────────────
+function u16(b, o) { return b[o] | (b[o+1] << 8); }
+function u32(b, o) { return (b[o] | (b[o+1]<<8) | (b[o+2]<<16) | (b[o+3]<<24)) >>> 0; }
+
+function findEOCD(bytes) {
+  // Search backwards for End of Central Directory signature (0x06054b50)
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+    if (bytes[i]===0x50 && bytes[i+1]===0x4B && bytes[i+2]===0x05 && bytes[i+3]===0x06) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function buildZipIndex(bytes) {
+  const eocd = findEOCD(bytes);
+  if (eocd < 0) return null;
+
+  const cdOffset = u32(bytes, eocd + 16);
+  const cdSize   = u32(bytes, eocd + 12);
+  const index    = new Map();
+
+  let pos = cdOffset;
+  while (pos < cdOffset + cdSize && pos < bytes.length - 4) {
+    if (!(bytes[pos]===0x50 && bytes[pos+1]===0x4B && bytes[pos+2]===0x01 && bytes[pos+3]===0x02)) break;
+
+    const compression    = u16(bytes, pos + 10);
+    const compressedSize = u32(bytes, pos + 20);
+    const filenameLen    = u16(bytes, pos + 28);
+    const extraLen       = u16(bytes, pos + 30);
+    const commentLen     = u16(bytes, pos + 32);
+    const localOffset    = u32(bytes, pos + 42);
+    const filename       = new TextDecoder().decode(bytes.subarray(pos+46, pos+46+filenameLen));
+
+    index.set(filename.toLowerCase(), { filename, compression, compressedSize, localOffset });
+    pos += 46 + filenameLen + extraLen + commentLen;
+  }
+  return index;
+}
+
+async function extractZipEntry(bytes, entry) {
+  const lh     = entry.localOffset;
+  const fnLen  = u16(bytes, lh + 26);
+  const exLen  = u16(bytes, lh + 28);
+  const start  = lh + 30 + fnLen + exLen;
+  const data   = bytes.subarray(start, start + entry.compressedSize);
+
+  if (entry.compression === 0) {
+    return new TextDecoder('utf-8', { fatal: false }).decode(data);
+  }
+  if (entry.compression === 8) {
+    try {
+      const ds     = new DecompressionStream('deflate-raw');
+      const writer = ds.writable.getWriter();
+      const reader = ds.readable.getReader();
+      writer.write(data);
+      writer.close();
+      const chunks = [];
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+      }
+      const total   = chunks.reduce((s, c) => s + c.length, 0);
+      const merged  = new Uint8Array(total);
+      let   off     = 0;
+      for (const c of chunks) { merged.set(c, off); off += c.length; }
+      return new TextDecoder('utf-8', { fatal: false }).decode(merged);
+    } catch { return null; }
+  }
+  return null;
+}
+
+function xmlText(xml) {
+  if (!xml) return '';
+  return xml
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))
+    .replace(/\s+/g, ' ').trim();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// File content extractors
+// ─────────────────────────────────────────────────────────────────────────────
+async function extractText(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+
+  if (['txt','md','csv','rtf','log'].includes(ext)) {
+    try { return await file.text(); } catch { return ''; }
+  }
+
+  if (['docx','doc','pptx','ppt','xlsx','xls'].includes(ext)) {
+    try {
+      const buf   = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      const idx   = buildZipIndex(bytes);
+      if (!idx) return '';
+
+      if (['docx','doc'].includes(ext)) {
+        const entry = idx.get('word/document.xml');
+        if (!entry) return '';
+        return xmlText(await extractZipEntry(bytes, entry));
+      }
+
+      if (['xlsx','xls'].includes(ext)) {
+        let text = '';
+        // Shared strings (main text content)
+        const ss = idx.get('xl/sharedstrings.xml');
+        if (ss) text += xmlText(await extractZipEntry(bytes, ss)) + ' ';
+        // Sheet1 (catches numeric cells / formulas)
+        const sh = idx.get('xl/worksheets/sheet1.xml');
+        if (sh) text += xmlText(await extractZipEntry(bytes, sh));
+        return text;
+      }
+
+      if (['pptx','ppt'].includes(ext)) {
+        const parts = [];
+        for (const [key, entry] of idx) {
+          if (/^ppt\/slides\/slide\d+\.xml$/.test(key)) {
+            const xml = await extractZipEntry(bytes, entry);
+            if (xml) parts.push(xmlText(xml));
+          }
+        }
+        return parts.join('\n');
+      }
+    } catch { return ''; }
+  }
+
+  if (ext === 'pdf') {
+    // Best-effort: read raw bytes and extract printable ASCII runs (no pdf.js needed for simple text PDFs)
+    try {
+      const buf  = await file.arrayBuffer();
+      const raw  = new TextDecoder('latin1', { fatal: false }).decode(new Uint8Array(buf));
+      // Extract text from BT...ET blocks and parenthesised strings
+      const runs = [];
+      const btRe = /BT([\s\S]*?)ET/g;
+      const tjRe = /\(([^)]{2,200})\)/g;
+      let bm;
+      while ((bm = btRe.exec(raw)) !== null) {
+        let tm;
+        while ((tm = tjRe.exec(bm[1])) !== null) {
+          const s = tm[1].replace(/\\(\d{3})/g, (_, o) => String.fromCharCode(parseInt(o, 8)))
+                         .replace(/\\\n/g, '').replace(/\\n/g, ' ').replace(/\\t/g, ' ');
+          if (/[a-zA-Z]{3,}/.test(s)) runs.push(s);
+        }
+      }
+      return runs.join(' ');
+    } catch { return ''; }
+  }
+
+  return '';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Query parsing
+//
+// Main query syntax:
+//   "alarms, alerts"           → must contain BOTH "alarms" AND "alerts"
+//   "alarms, alerts | SNA"     → required terms left of |, boost terms right of |
+//   "SNA alarm thresholds"     → no commas = all words required
+//
+// Exclude field (separate input):
+//   "RFP, draft"               → skip any file containing either of these words
+// ─────────────────────────────────────────────────────────────────────────────
+const STOP_WORDS = new Set(['a','an','the','is','in','it','of','to','and','or','for',
+                             'with','on','at','by','be','as','are','was','has','this']);
+
+function reEsc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+function parseQuery(raw) {
+  const [leftRaw, rightRaw = ''] = raw.split('|').map(s => s.trim());
+
+  let requiredRaw;
+  if (leftRaw.includes(',')) {
+    requiredRaw = leftRaw.split(',').map(s => s.trim()).filter(Boolean);
+  } else {
+    requiredRaw = leftRaw.match(/\S+/g) ?? [];
+  }
+
+  const required = [...new Set(
+    requiredRaw.map(t => t.toLowerCase()).filter(t => t.length > 1)
+  )];
+
+  const boost = rightRaw.length
+    ? [...new Set(
+        (rightRaw.match(/\b\w+\b/g) ?? [])
+          .map(t => t.toLowerCase())
+          .filter(t => !STOP_WORDS.has(t) && t.length > 1)
+      )]
+    : [];
+
+  const allTerms = [...new Set([...required, ...boost])];
+  return { required, boost, allTerms };
+}
+
+function parseExclude(raw) {
+  if (!raw.trim()) return [];
+  // Split on commas if present, otherwise on spaces
+  const parts = raw.includes(',')
+    ? raw.split(',').map(s => s.trim()).filter(Boolean)
+    : raw.match(/\S+/g) ?? [];
+  return [...new Set(parts.map(t => t.toLowerCase()).filter(t => t.length > 0))];
+}
+
+function isExcluded(text, filename, excludeTerms) {
+  if (!excludeTerms.length) return false;
+  const contentLower  = text.toLowerCase();
+  const filenameLower = filename.toLowerCase();
+  // Plain substring match — no word boundaries — so _RFP_, -RFP-, RFP2025 are all caught
+  return excludeTerms.some(t => contentLower.includes(t) || filenameLower.includes(t));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Scoring
+// ─────────────────────────────────────────────────────────────────────────────
+function scoreDoc(content, required, boost, allTerms) {
+  if (!content) return { score: 0, snippets: [], missingRequired: required.slice() };
+  const lower    = content.toLowerCase();
+  let   score    = 0;
+  const snippets = [];
+  const missing  = [];
+
+  // Required terms — ALL must be present for any score > 0
+  const termPositions = [];
+  for (const term of required) {
+    const re   = new RegExp('\\b' + reEsc(term) + '\\b', 'gi');
+    const hits = [...lower.matchAll(re)];
+    if (!hits.length) {
+      missing.push(term);
+    } else {
+      score += 20 * hits.length;
+      for (const h of hits) termPositions.push(h.index);
+    }
+  }
+
+  // If any required term is absent, this file doesn't qualify
+  if (missing.length > 0) return { score: 0, snippets: [], missingRequired: missing };
+
+  // Bonus if all required terms appear within 300 chars of each other
+  termPositions.sort((a, b) => a - b);
+  for (let i = 0; i < termPositions.length - 1; i++) {
+    if (termPositions[i+1] - termPositions[i] < 300) {
+      score += 30;
+      if (snippets.length < 4) snippets.push(getSnippet(content, termPositions[i], 40));
+    }
+  }
+
+  // Fill snippets from first required-term hits if none collected yet
+  if (snippets.length === 0 && termPositions.length > 0) {
+    for (const pos of termPositions.slice(0, 3)) {
+      snippets.push(getSnippet(content, pos, 20));
+    }
+  }
+
+  // Boost terms — optional, add score but don't filter
+  for (const term of boost) {
+    const re   = new RegExp('\\b' + reEsc(term) + '\\b', 'gi');
+    const hits = [...lower.matchAll(re)];
+    if (hits.length) score += 10 * hits.length;
+  }
+
+  return { score, snippets: [...new Set(snippets)].slice(0, 3), missingRequired: [] };
+}
+
+function getSnippet(text, pos, matchLen, ctx = 130) {
+  const start = Math.max(0, pos - ctx);
+  const end   = Math.min(text.length, pos + matchLen + ctx);
+  let   s     = text.slice(start, end).replace(/\s+/g, ' ').trim();
+  if (start > 0) s = '…' + s;
+  if (end < text.length) s += '…';
+  return s;
+}
+
+function highlightTerms(snippet, allTerms) {
+  let s = snippet.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  for (const term of allTerms) {
+    const re = new RegExp('\\b(' + reEsc(term) + ')\\b', 'gi');
+    s = s.replace(re, '<span class="hit">$1</span>');
+  }
+  return s;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Directory walker — silently skips system dirs and permission-denied entries
+// ─────────────────────────────────────────────────────────────────────────────
+const SKIP_DIRS = new Set(['.git','__pycache__','node_modules','.venv','venv',
+                           '.DS_Store','Library','Photos Library.photoslibrary','.Trash',
+                           'System','private','cores','dev','proc','Applications']);
+
+let skippedCount = 0; // tracks silently-ignored permission errors
+
+async function* walkDir(dirHandle, path = '') {
+  let entries;
+  try {
+    entries = [];
+    for await (const entry of dirHandle.entries()) {
+      entries.push(entry);
+    }
+  } catch {
+    skippedCount++;
+    return; // unreadable directory — skip silently
+  }
+
+  for (const [name, handle] of entries) {
+    if (abortFlag) return;
+    const fullPath = path ? `${path}/${name}` : name;
+    if (handle.kind === 'directory') {
+      if (!SKIP_DIRS.has(name) && !name.startsWith('.')) {
+        yield* walkDir(handle, fullPath);
+      }
+    } else {
+      yield { handle, path: fullPath, name };
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Main search
+// ─────────────────────────────────────────────────────────────────────────────
+async function startSearch() {
+  const query = document.getElementById('queryInput').value.trim();
+  if (!query) { setStatus('<span class="warn">Enter a search query first.</span>'); return; }
+  if (!rootHandle) { setStatus('<span class="warn">Choose a folder first.</span>'); return; }
+
+  const enabledExts = new Set(
+    [...document.querySelectorAll('#extFilters .chip.active')].map(c => c.dataset.ext)
+  );
+  if (enabledExts.size === 0) { setStatus('<span class="warn">Select at least one file type.</span>'); return; }
+
+  const topN = Math.max(1, parseInt(document.getElementById('topN').value) || 10);
+  const { required, boost, allTerms } = parseQuery(query);
+  const excludeTerms = parseExclude(document.getElementById('excludeInput').value);
+
+  if (required.length === 0) { setStatus('<span class="warn">No usable search terms — add at least one keyword.</span>'); return; }
+
+  abortFlag    = false;
+  skippedCount = 0;
+  setBusy(true);
+  document.getElementById('results').innerHTML = '';
+
+  const modeLabel = searchMode === 'filename' ? 'Filename' : 'Content';
+  const exclBadge = excludeTerms.length
+    ? ` · <span style="color:var(--red)">excluding: ${excludeTerms.map(t => `<span class="excl-tag">✕ ${t}</span>`).join(' ')}</span>`
+    : '';
+  setStatus(`${modeLabel} search — must contain: <span class="highlight">${required.join(', ')}</span>${boost.length ? ` · boosting: <span style="color:var(--accent2)">${boost.join(', ')}</span>` : ''}${exclBadge}`);
+
+  const results = [];
+  let scanned = 0;
+
+  for await (const { handle, path, name } of walkDir(rootHandle)) {
+    if (abortFlag) break;
+
+    const ext = name.split('.').pop().toLowerCase();
+    if (!enabledExts.has(ext)) continue;
+
+    scanned++;
+    if (scanned % 10 === 0) {
+      setStatus(`Scanning… <span class="highlight">${scanned}</span> files checked, ${results.length} matches so far`);
+      await new Promise(r => setTimeout(r, 0));
+    }
+
+    const nameLower = name.toLowerCase();
+
+    if (searchMode === 'filename') {
+      const allMatch = required.every(t => nameLower.includes(t));
+      if (!allMatch) continue;
+      if (isExcluded('', nameLower, excludeTerms)) continue;
+      const score = required.reduce((s, t) => s + (nameLower.includes(t) ? 20 : 0), 0)
+                  + boost.reduce((s, t) => s + (nameLower.includes(t) ? 10 : 0), 0);
+      let fileSize = 0, mtime = 0;
+      try { const f = await handle.getFile(); fileSize = f.size; mtime = f.lastModified; } catch {}
+      results.push({ name, path, score, snippets: [], size: fileSize, mtime, handle });
+      continue;
+    }
+
+    // Content mode
+    let file, content = '';
+    try {
+      file    = await handle.getFile();
+      content = await extractText(file);
+    } catch { continue; }
+
+    if (isExcluded(content, nameLower, excludeTerms)) continue;
+
+    const { score: contentScore, snippets } = scoreDoc(content, required, boost, allTerms);
+
+    const nameBonus = allTerms.reduce((s, t) => s + (nameLower.includes(t) ? 10 : 0), 0);
+    const totalScore = contentScore + nameBonus;
+
+    if (totalScore > 0) {
+      results.push({ name, path, score: totalScore, snippets, size: file.size, mtime: file.lastModified, handle });
+    }
+  }
+
+  setBusy(false);
+
+  allResults   = results;
+  lastAllTerms = allTerms;
+
+  // Reset sort to relevance each new search
+  document.getElementById('sortSelect').value = 'score';
+  document.getElementById('sortBar').style.display = results.length ? '' : 'none';
+
+  const skippedNote = skippedCount > 0
+    ? ` <span style="color:var(--muted);font-size:12px">(${skippedCount} protected folder${skippedCount > 1 ? 's' : ''} skipped)</span>`
+    : '';
+
+  if (abortFlag) {
+    setStatus(`<span class="warn">Search stopped.</span> Checked ${scanned} files — ${results.length} match(es) found.${skippedNote}`);
+  } else {
+    setStatus(
+      results.length
+        ? `Found <span class="highlight">${results.length}</span> match(es) in ${scanned} files — showing top ${topN}${skippedNote}`
+        : `No matches in ${scanned} files — try fewer required terms or broader keywords${skippedNote}`
+    );
+  }
+
+  applySort();
+}
+
+function stopSearch() {
+  abortFlag = true;
+  document.getElementById('stopBtn').style.display = 'none';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sort + render
+// ─────────────────────────────────────────────────────────────────────────────
+function applySort() {
+  if (!allResults.length) return;
+  const topN   = Math.max(1, parseInt(document.getElementById('topN').value) || 10);
+  const method = document.getElementById('sortSelect').value;
+
+  const sorted = [...allResults].sort((a, b) => {
+    switch (method) {
+      case 'newest':    return b.mtime - a.mtime;
+      case 'oldest':    return a.mtime - b.mtime;
+      case 'name_az':   return a.name.localeCompare(b.name);
+      case 'name_za':   return b.name.localeCompare(a.name);
+      case 'size_desc': return b.size - a.size;
+      case 'size_asc':  return a.size - b.size;
+      default:          return b.score - a.score; // relevance
+    }
+  });
+
+  renderResults(sorted.slice(0, topN), lastAllTerms);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Render results
+// ─────────────────────────────────────────────────────────────────────────────
+function humanSize(n) {
+  if (n < 1024)       return n + ' B';
+  if (n < 1048576)    return (n/1024).toFixed(0) + ' KB';
+  return (n/1048576).toFixed(1) + ' MB';
+}
+
+// Keyed store so onclick handlers can retrieve handles by result index
+const resultStore = new Map();
+
+function renderResults(results, allTerms) {
+  const el = document.getElementById('results');
+  resultStore.clear();
+
+  if (!results.length) {
+    el.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">🔍</div>
+        <h3>No matches found</h3>
+        <p>In <strong>Content mode</strong> all required terms must appear in the same file.
+           Try removing a term, or use the pipe syntax to make some terms optional:<br><br>
+           <code>alarms, alerts | SNA</code><br><br>
+           Also check the file types are ticked and you've selected the right folder.</p>
+      </div>`;
+    return;
+  }
+
+  results.forEach((r, i) => resultStore.set(i, r));
+
+  el.innerHTML = results.map((r, i) => {
+    const dotIdx   = r.name.lastIndexOf('.');
+    const basename = dotIdx > 0 ? r.name.slice(0, dotIdx) : r.name;
+    const ext      = dotIdx > 0 ? r.name.slice(dotIdx) : '';
+    const dir      = r.path.includes('/') ? r.path.slice(0, r.path.lastIndexOf('/')) : '';
+    const snips    = r.snippets.map(s =>
+      `<div class="snippet">${highlightTerms(s, allTerms)}</div>`
+    ).join('');
+
+    return `
+    <div class="result-card">
+      <div class="result-header">
+        <span class="rank">#${i+1}</span>
+        <span class="result-name">${escHtml(basename)}<span class="ext">${escHtml(ext)}</span></span>
+      </div>
+      <div class="result-meta">
+        <span class="meta-pill score">score ${r.score}</span>
+        ${r.size ? `<span class="meta-pill">${humanSize(r.size)}</span>` : ''}
+        <span class="meta-pill">${escHtml(ext.replace('.','').toUpperCase())}</span>
+        ${r.mtime ? `<span class="meta-pill" title="Last modified">🕐 ${new Date(r.mtime).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}</span>` : ''}
+      </div>
+      <div class="result-actions">
+        <button class="action-btn" onclick="openFile(${i})" title="Open this file">
+          <span class="ab-icon">📄</span> Open file
+        </button>
+        <button class="action-btn folder" onclick="copyFolderPath(${i})" title="Copy folder path to clipboard">
+          <span class="ab-icon">📁</span> Copy folder path
+        </button>
+      </div>
+      ${dir ? `<div class="result-path">📁 ${escHtml(dir)}</div>` : ''}
+      ${snips ? `<div class="snippets">${snips}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+async function openFile(idx) {
+  const r = resultStore.get(idx);
+  if (!r) return;
+  try {
+    const file = await r.handle.getFile();
+    const url  = URL.createObjectURL(file);
+    // Open in new tab — browser will either display or download depending on file type
+    const a = document.createElement('a');
+    a.href     = url;
+    a.target   = '_blank';
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    showToast(`Opening ${file.name}`);
+  } catch (e) {
+    showToast(`Could not open file: ${e.message}`);
+  }
+}
+
+async function copyFolderPath(idx) {
+  const r = resultStore.get(idx);
+  if (!r) return;
+  const dir = r.path.includes('/')
+    ? r.path.slice(0, r.path.lastIndexOf('/'))
+    : r.path;
+  // Build the full path: rootHandle.name + '/' + dir
+  const fullPath = rootHandle.name + (dir ? '/' + dir : '');
+  try {
+    await navigator.clipboard.writeText(fullPath);
+    showToast(`📋 Folder path copied — paste into Finder's Go › Go to Folder (⌘⇧G)`);
+  } catch {
+    // Fallback: show in a prompt so user can copy manually
+    window.prompt('Copy this path and use Finder › Go › Go to Folder (⌘⇧G):', fullPath);
+  }
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CLI panel
+// ─────────────────────────────────────────────────────────────────────────────
+const CLI_BASE = '.venv/bin/python3 /path/to/workspace/file_search.py';
+
+function buildCliRows() {
+  const rawQuery = document.getElementById('queryInput').value.trim();
+  const query    = rawQuery || 'YOUR TERMS';
+  // Build the active extension filter string
+  const exts = [...document.querySelectorAll('#extFilters .chip.active')].map(c => c.dataset.ext);
+  const extArg = exts.length && exts.length < 12 ? ` --ext ${exts.join(' ')}` : '';
+
+  const rows = [
+    { label: '🖥  Desktop',   cmd: `${CLI_BASE} "${query}" --path ~/Desktop${extArg}` },
+    { label: '📄 Documents',  cmd: `${CLI_BASE} "${query}" --path ~/Documents${extArg}` },
+    { label: '⬇️  Downloads', cmd: `${CLI_BASE} "${query}" --path ~/Downloads${extArg}` },
+    { label: '🏠 Home (~)',   cmd: `${CLI_BASE} "${query}" --path ~${extArg}` },
+    { label: '📁 iCloud',     cmd: `${CLI_BASE} "${query}" --path ~/Library/Mobile\\ Documents/com~apple~CloudDocs${extArg}` },
+  ];
+
+  const container = document.getElementById('cliRows');
+  if (!container) return;
+  container.innerHTML = rows.map((r, i) => `
+    <div class="cli-row">
+      <span class="cli-label">${r.label}</span>
+      <span class="cli-code" id="cliCmd${i}" title="${escHtml(r.cmd)}">${escHtml(r.cmd)}</span>
+      <button class="cli-copy" onclick="copyCli(${i}, this)">Copy</button>
+    </div>`).join('');
+
+  // Store for copy access
+  container._cmds = rows.map(r => r.cmd);
+}
+
+function copyCli(idx, btn) {
+  const container = document.getElementById('cliRows');
+  const cmd = container._cmds?.[idx];
+  if (!cmd) return;
+  navigator.clipboard.writeText(cmd).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied';
+    btn.style.background = 'var(--green)';
+    btn.style.color = '#000';
+    setTimeout(() => {
+      btn.textContent = orig;
+      btn.style.background = '';
+      btn.style.color = '';
+    }, 1800);
+  }).catch(() => window.prompt('Copy this command:', cmd));
+}
+
+function toggleCliPanel() {
+  const panel = document.getElementById('cliPanel');
+  const btn   = document.getElementById('cliToggleBtn');
+  const open  = panel.style.display === 'none';
+  panel.style.display = open ? '' : 'none';
+  btn.textContent = open ? 'Terminal commands ▴' : 'Terminal commands ▾';
+  if (open) buildCliRows();
+}
+
+// Rebuild CLI rows whenever the query changes (if panel is open)
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('queryInput').addEventListener('input', () => {
+    if (document.getElementById('cliPanel').style.display !== 'none') buildCliRows();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Search guide
+// ─────────────────────────────────────────────────────────────────────────────
+function toggleGuide() {
+  const toggle = document.getElementById('guideToggle');
+  const panel  = document.getElementById('guidePanel');
+  toggle.classList.toggle('open');
+  panel.classList.toggle('open');
+}
+
+function useExample(mode, query, exclude = '') {
+  setMode(mode);
+  document.getElementById('queryInput').value  = query;
+  document.getElementById('excludeInput').value = exclude;
+  document.getElementById('queryInput').focus();
+  document.getElementById('guideToggle').classList.remove('open');
+  document.getElementById('guidePanel').classList.remove('open');
+  document.querySelector('.search-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Browser support check on load
+// ─────────────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  if (!window.showDirectoryPicker) {
+    document.getElementById('results').innerHTML = `
+      <div class="empty-state">
+        <div class="icon">⚠️</div>
+        <h3>Browser not supported</h3>
+        <p>This app requires the <strong>File System Access API</strong>.<br>
+           Please open this file in <strong>Chrome, Arc, or Edge</strong> on macOS.<br><br>
+           Safari and Firefox do not yet support folder-level access.</p>
+      </div>`;
+    document.getElementById('searchBtn').disabled = true;
+    document.getElementById('pickBtn').disabled   = true;
+  }
+
+  if (!window.DecompressionStream) {
+    const tip = document.querySelector('.tip');
+    tip.innerHTML += '<br><span style="color:var(--red)">⚠️ DecompressionStream not available — .docx/.xlsx/.pptx extraction may be limited.</span>';
+  }
+});
+</script>
+</body>
+</html>
