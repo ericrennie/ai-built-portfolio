@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Usage Report</title>
+<style>
+:root {
+  --midnight: #0D274D;
+  --midnight2: #071428;
+  --hero-sky: #00BCEB;
+  --medium-blue: #0051AF;
+  --accent-green: #74BF4B;
+  --accent-red: #E3241B;
+  --orange: #FBAB18;
+  --bg: #F4F6F8;
+  --card: #FFFFFF;
+  --text: #1B2A3D;
+  --muted: #6B7F94;
+  --border: #DDE3EA;
+  --input-bg: #FBFCFD;
+  --info-bg: #E8F4FD;
+  --success-bg: #EDF7E4;
+  --warning-bg: #FFF7E6;
+  --error-bg: #FDECEA;
+  --shadow: 0 2px 8px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.05);
+  --radius: 12px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
+}
+button, input, select, textarea { font: inherit; }
+button, select, input[type="checkbox"], input[type="radio"] { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid rgba(0,188,235,0.35);
+  outline-offset: 2px;
+}
+
+.app-header {
+  background: linear-gradient(135deg, var(--midnight) 0%, var(--midnight2) 100%);
+  color: var(--card);
+  padding: 1rem 2rem;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+}
+.header-inner {
+  width: min(72rem, 100%);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+.brand { display: flex; align-items: center; gap: 1rem; }
+.brand-mark {
+  background: var(--hero-sky);
+  color: var(--midnight);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.65rem;
+  border-radius: 0.25rem;
+}
+.brand-title { font-size: 1.05rem; font-weight: 600; }
+.header-actions { display: flex; align-items: center; gap: 0.8rem; }
+.header-meta { font-size: 0.72rem; opacity: 0.65; text-align: right; line-height: 1.4; }
+.btn-header { color: var(--card); border-color: rgba(255,255,255,0.48); background: transparent; }
+
+main { width: min(72rem, calc(100% - 2rem)); margin: 0 auto; padding: 2rem 0 3rem; }
+.hero {
+  background: linear-gradient(135deg, var(--medium-blue) 0%, var(--hero-sky) 100%);
+  color: var(--card);
+  border-radius: var(--radius);
+  padding: 2rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow);
+}
+.eyebrow { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.82; }
+.hero h1 { font-size: 2rem; font-weight: 300; line-height: 1.2; margin-top: 0.35rem; }
+.hero h1 strong { font-weight: 700; }
+.hero p { max-width: 48rem; margin-top: 0.65rem; opacity: 0.9; }
+
+.security-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  background: var(--info-bg);
+  border-left: 4px solid var(--medium-blue);
+  border-radius: 0.5rem;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1.5rem;
+}
+.security-note svg { color: var(--medium-blue); flex: 0 0 auto; margin-top: 0.18rem; }
+.security-note strong { color: var(--midnight); }
+.security-note p { color: var(--muted); font-size: 0.84rem; }
+.launch-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  background: var(--warning-bg);
+  border-left: 4px solid var(--orange);
+  border-radius: 0.5rem;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1.5rem;
+}
+.launch-note strong { color: var(--midnight); }
+.launch-note p { color: var(--muted); font-size: 0.84rem; }
+
+.wizard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card.full { grid-column: 1 / -1; }
+.card-header { display: flex; gap: 0.9rem; align-items: center; padding: 1.15rem 1.25rem; border-bottom: 1px solid var(--border); }
+.step-number {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--midnight);
+  color: var(--card);
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+.card-title { font-size: 0.95rem; font-weight: 700; color: var(--midnight); }
+.card-subtitle { font-size: 0.76rem; color: var(--muted); }
+.card-body { padding: 1.25rem; }
+
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+label, legend { font-size: 0.75rem; font-weight: 700; color: var(--text); }
+.help { font-size: 0.71rem; color: var(--muted); line-height: 1.45; }
+input[type="text"], input[type="password"], input[type="date"], input[type="number"], select, textarea {
+  width: 100%;
+  min-height: 2.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  background: var(--input-bg);
+  color: var(--text);
+  padding: 0.62rem 0.75rem;
+}
+textarea { min-height: 5rem; resize: vertical; }
+fieldset { border: 0; }
+.choice-row { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.4rem; }
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: var(--input-bg);
+}
+.check-row { display: flex; align-items: flex-start; gap: 0.55rem; }
+.check-row input { margin-top: 0.3rem; flex: 0 0 auto; }
+.check-row label { font-weight: 500; color: var(--muted); }
+.sensitive {
+  background: var(--warning-bg);
+  border: 1px solid rgba(251,171,24,0.35);
+  border-radius: 0.5rem;
+  padding: 0.8rem;
+}
+.path-row { display: flex; gap: 0.55rem; align-items: stretch; }
+.path-row input { flex: 1; min-width: 0; }
+.capture-panel { background: var(--info-bg); border: 1px solid rgba(0,81,175,0.18); border-radius: 0.55rem; padding: 1rem; }
+.capture-panel h3 { color: var(--midnight); font-size: 0.86rem; margin-bottom: 0.35rem; }
+.inline-status { min-height: 1.2rem; color: var(--muted); font-size: 0.72rem; }
+.inline-status.success { color: #2E6B00; }
+.inline-status.error { color: var(--accent-red); }
+.help-details { margin-top: 0.2rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--input-bg); }
+.help-details summary { cursor: pointer; padding: 0.7rem 0.8rem; color: var(--medium-blue); font-size: 0.76rem; font-weight: 700; }
+.help-details-body { padding: 0 0.9rem 0.9rem; color: var(--muted); font-size: 0.74rem; line-height: 1.55; }
+.help-details-body p { margin: 0.45rem 0; }
+.help-details-body ol { padding-left: 1.2rem; margin: 0.45rem 0; }
+.help-details-body code { overflow-wrap: anywhere; color: var(--midnight); }
+.help-details-body a { color: var(--medium-blue); }
+.hidden { display: none !important; }
+
+.action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding: 1.2rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.action-copy strong { display: block; color: var(--midnight); }
+.action-copy span { font-size: 0.76rem; color: var(--muted); }
+.button-row { display: flex; flex-wrap: wrap; gap: 0.65rem; }
+.btn {
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  padding: 0.68rem 1rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn-primary { background: var(--medium-blue); color: var(--card); box-shadow: 0 4px 12px rgba(0,81,175,0.25); }
+.btn-primary:hover { background: var(--midnight); }
+.btn-secondary { background: var(--card); color: var(--medium-blue); border-color: var(--medium-blue); }
+.btn-quiet { background: var(--input-bg); color: var(--text); border-color: var(--border); }
+.btn:disabled { cursor: not-allowed; opacity: 0.55; transform: none; }
+.btn.is-loading { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; }
+.btn-spinner {
+  display: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid rgba(255,255,255,0.45);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: report-spin 0.8s linear infinite;
+}
+.btn.is-loading .btn-spinner { display: inline-block; }
+@keyframes report-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .btn-spinner { animation-duration: 1.8s; } }
+
+.run-status { margin-top: 1rem; font-size: 0.8rem; color: var(--muted); min-height: 1.5rem; }
+.run-status.error { color: var(--accent-red); }
+.run-status.success { color: #2E6B00; }
+.results { margin-top: 1.5rem; }
+.source-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.85rem; margin-bottom: 1rem; }
+.source-card { border: 1px solid var(--border); border-left: 4px solid var(--medium-blue); background: var(--card); border-radius: 0.55rem; padding: 0.9rem; }
+.source-card.verified { border-left-color: var(--accent-green); }
+.source-card.inference { border-left-color: var(--orange); }
+.source-card.unavailable { border-left-color: var(--accent-red); }
+.source-name { font-size: 0.8rem; font-weight: 700; color: var(--midnight); }
+.source-status { font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-top: 0.1rem; }
+.source-message { font-size: 0.72rem; color: var(--muted); margin-top: 0.4rem; }
+.result-tools { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0.9rem 0; }
+.word-count { font-size: 0.72rem; color: var(--muted); }
+.view-toggle { display: flex; gap: 0.2rem; padding: 0.2rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--input-bg); }
+.view-btn { border: 0; border-radius: 0.35rem; background: transparent; color: var(--muted); padding: 0.45rem 0.75rem; font-size: 0.75rem; font-weight: 700; }
+.view-btn.active { background: var(--card); color: var(--medium-blue); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+.report-panel { border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.report-formatted { background: var(--card); color: var(--text); padding: 1.75rem; }
+.report-formatted h1 { color: var(--midnight); font-size: 1.7rem; line-height: 1.2; font-weight: 300; margin-bottom: 0.85rem; }
+.report-formatted h2 { color: var(--midnight); font-size: 1.08rem; line-height: 1.35; margin: 1.8rem 0 0.75rem; padding-bottom: 0.45rem; border-bottom: 2px solid var(--hero-sky); }
+.report-formatted h3 { color: var(--midnight); font-size: 0.95rem; margin: 1.25rem 0 0.55rem; }
+.report-formatted p { color: var(--text); font-size: 0.86rem; line-height: 1.65; margin: 0.6rem 0; }
+.report-formatted ul { padding-left: 1.2rem; margin: 0.65rem 0; }
+.report-formatted li { color: var(--text); font-size: 0.84rem; line-height: 1.6; margin: 0.4rem 0; }
+.report-formatted strong { font-weight: 700; color: var(--midnight); }
+.visual-summary { margin: 1.5rem 0 1.8rem; }
+.visual-summary > h2 { margin-top: 0; }
+.visual-intro { color: var(--muted) !important; font-size: 0.78rem !important; margin-bottom: 0.9rem !important; }
+.visual-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+.visual-card { min-width: 0; border: 1px solid var(--border); border-radius: 0.55rem; background: var(--card); padding: 0.95rem; break-inside: avoid; page-break-inside: avoid; }
+.export-chart-wrap { width: 100%; }
+.export-source-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.export-chart-image { display: block; width: 100%; height: auto; border: 0; }
+.print-chart-image { display: none; }
+.visual-card-head { margin-bottom: 0.75rem; }
+.visual-card-title { color: var(--midnight); font-size: 0.86rem; font-weight: 700; line-height: 1.3; }
+.visual-card-subtitle { color: var(--muted); font-size: 0.67rem; line-height: 1.4; margin-top: 0.15rem; }
+.tone-midnight { background: var(--midnight); }
+.tone-sky { background: var(--hero-sky); }
+.tone-green { background: var(--accent-green); }
+.platform-total { display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem; padding: 0.65rem 0.75rem; margin-bottom: 0.75rem; border-radius: 0.45rem; background: var(--input-bg); }
+.platform-total-label { color: var(--muted); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.platform-total-value { color: var(--midnight); font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.platform-bar-chart { display: grid; gap: 0.8rem; }
+.platform-bar-row { display: grid; gap: 0.3rem; }
+.platform-bar-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0.65rem; }
+.platform-bar-label { color: var(--muted); font-size: 0.7rem; font-weight: 600; }
+.platform-bar-value { color: var(--midnight); font-size: 0.7rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.platform-bar-track { position: relative; height: 0.8rem; overflow: visible; border-radius: 999px; background: var(--border); }
+.platform-bar-fill { height: 100%; min-width: 0; border-radius: inherit; }
+.platform-bar-marker { position: absolute; top: 50%; left: 0; width: 0.55rem; height: 0.55rem; border: 2px solid var(--card); border-radius: 50%; transform: translateY(-50%); box-shadow: 0 0 0 1px currentColor; }
+.platform-bar-marker.tone-midnight { color: var(--midnight); }
+.platform-bar-marker.tone-sky { color: var(--hero-sky); }
+.platform-bar-marker.tone-green { color: var(--accent-green); }
+.donut-chart-wrap { display: grid; place-items: center; }
+.donut-chart { width: min(100%, 23rem); height: auto; overflow: visible; }
+.donut-base, .donut-slice, .donut-zero-mark { fill: none; stroke-width: 24; }
+.donut-base { stroke: var(--border); }
+.donut-slice.tone-midnight, .donut-zero-mark.tone-midnight, .donut-pointer.tone-midnight { stroke: var(--midnight); }
+.donut-slice.tone-sky, .donut-zero-mark.tone-sky, .donut-pointer.tone-sky { stroke: var(--hero-sky); }
+.donut-slice.tone-green, .donut-zero-mark.tone-green, .donut-pointer.tone-green { stroke: var(--accent-green); }
+.donut-zero-mark { stroke-width: 5; stroke-linecap: round; }
+.donut-pointer { fill: none; stroke-width: 1.5; }
+.donut-callout { fill: var(--midnight); font-size: 14px; }
+.donut-callout-label { font-weight: 700; }
+.donut-callout-value { font-weight: 600; }
+.donut-center-label { fill: var(--muted); font-size: 9px; text-anchor: middle; text-transform: uppercase; }
+.donut-center-value { fill: var(--midnight); font-size: 19px; font-weight: 700; text-anchor: middle; }
+.chart-legend { list-style: none !important; display: grid; grid-template-columns: 1fr; gap: 0.42rem; padding: 0 !important; margin: 0.7rem 0 0 !important; }
+.chart-legend li { display: grid; grid-template-columns: 0.7rem minmax(0, 1fr) auto; align-items: center; gap: 0.4rem; margin: 0 !important; font-size: 0.68rem !important; line-height: 1.35 !important; }
+.legend-marker { width: 0.62rem; height: 0.62rem; border-radius: 0.16rem; }
+.legend-label { color: var(--muted); overflow-wrap: anywhere; }
+.legend-value { color: var(--midnight); font-weight: 700; font-variant-numeric: tabular-nums; }
+.visual-note { color: var(--muted); font-size: 0.65rem; line-height: 1.4; margin-top: 0.65rem; }
+.report-table-wrap { width: 100%; overflow-x: auto; margin: 1rem 0 1.4rem; border: 1px solid var(--border); border-radius: 0.55rem; }
+table.report-table { width: 100%; min-width: 60rem; table-layout: fixed; border-collapse: collapse; }
+table.report-table th { background: var(--midnight); color: var(--card); padding: 0.8rem 0.9rem; text-align: left; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+table.report-table th:nth-child(1) { width: 17%; }
+table.report-table th:nth-child(2) { width: 25%; }
+table.report-table th:nth-child(3) { width: 18%; }
+table.report-table th:nth-child(4) { width: 40%; }
+table.report-table td { padding: 0.9rem; vertical-align: top; border-bottom: 1px solid var(--border); font-size: 0.8rem; line-height: 1.55; overflow-wrap: anywhere; }
+table.report-table tbody tr:last-child td { border-bottom: 0; }
+table.report-table tbody tr:nth-child(even) { background: var(--input-bg); }
+table.report-table td:first-child { color: var(--midnight); font-weight: 700; }
+table.report-table td:nth-child(3), table.report-table td:nth-child(4) { font-variant-numeric: tabular-nums; }
+.report-markdown { background: var(--midnight2); color: var(--card); padding: 1.25rem; overflow: auto; max-height: 38rem; }
+.report-markdown pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 0.8rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+footer { text-align: center; color: var(--muted); font-size: 0.7rem; padding: 1.5rem 1rem; border-top: 1px solid var(--border); }
+
+dialog.about-dialog {
+  width: min(44rem, calc(100% - 2rem));
+  max-height: calc(100vh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: 0 18px 60px rgba(7,20,40,0.35);
+  color: var(--text);
+}
+dialog.about-dialog::backdrop { background: rgba(7,20,40,0.62); }
+.about-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.15rem 1.3rem; color: var(--card); background: var(--midnight); }
+.about-head h2 { font-size: 1.05rem; }
+.about-body { padding: 1.3rem; overflow: auto; }
+.about-body h3 { color: var(--midnight); font-size: 0.9rem; margin: 1rem 0 0.35rem; }
+.about-body h3:first-child { margin-top: 0; }
+.about-body p, .about-body li { font-size: 0.8rem; color: var(--muted); }
+.about-body ol, .about-body ul { padding-left: 1.2rem; }
+.about-version { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; color: var(--text); font-weight: 700; }
+
+@media (max-width: 820px) {
+  .wizard-grid, .source-grid { grid-template-columns: 1fr; }
+  .visual-grid { grid-template-columns: 1fr; }
+  .card.full { grid-column: auto; }
+  .header-inner, .action-bar { align-items: flex-start; }
+  .action-bar { flex-direction: column; }
+  .result-tools { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 560px) {
+  .app-header { padding: 0.8rem 1rem; }
+  .header-meta { display: none; }
+  main { width: min(100% - 1rem, 72rem); padding-top: 0.75rem; }
+  .hero { padding: 1.25rem; }
+  .hero h1 { font-size: 1.55rem; }
+  .field-grid { grid-template-columns: 1fr; }
+  .field.full { grid-column: auto; }
+  .button-row, .button-row > .btn { width: 100%; }
+  .path-row { flex-direction: column; }
+}
+@media print {
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { background: var(--card); }
+  .app-header, .hero, .security-note, .launch-note, .wizard-grid, .action-bar, .run-status, .results > .card-header, .source-grid, .result-tools, footer, dialog { display: none; }
+  main, .results { width: 100%; margin: 0; padding: 0; }
+  .report-formatted { padding: 0; border: 0; box-shadow: none; }
+  .report-markdown { display: none !important; }
+  .report-table-wrap { overflow: visible; }
+  table.report-table { min-width: 0; }
+  .visual-summary, .visual-card { break-inside: avoid; page-break-inside: avoid; }
+  .visual-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .export-chart-wrap.has-print-image > .export-source-svg { display: none !important; }
+  .export-chart-wrap.has-print-image > .print-chart-image { display: block !important; width: 100%; height: auto; }
+}
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-mark">Local</span>
+      <span class="brand-title">AI Usage Report</span>
+    </div>
+    <div class="header-actions">
+      <div class="header-meta">Local setup wizard<br>Runs on this computer</div>
+      <button class="btn btn-header" type="button" id="quit-app">Quit app</button>
+      <button class="btn btn-header" type="button" id="open-about">About</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">Guided collection</p>
+    <h1>Configure sources. <strong>Generate one report.</strong></h1>
+    <p>Collect a daily, weekly, monthly, or custom period from Claude Code on Amazon Web Services (AWS) Bedrock, local Codex telemetry, and Circuit without editing scripts.</p>
+  </section>
+
+  <div class="security-note" role="note">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+      <rect x="3" y="11" width="18" height="10" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+    </svg>
+    <div>
+      <strong>Local and ephemeral by design</strong>
+      <p>The app binds to 127.0.0.1. Temporary AWS credentials stay in process memory for one collector run and are never saved, logged, or placed in browser storage. Prefer an AWS profile or single sign-on whenever available.</p>
+    </div>
+  </div>
+
+  <div id="launch-mode-warning" class="launch-note hidden" role="alert">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+      <path d="M12 9v4"></path><path d="M12 17h.01"></path><path d="M10.3 3.6 2.4 17.3A2 2 0 0 0 4.1 20h15.8a2 2 0 0 0 1.7-2.7L13.7 3.6a2 2 0 0 0-3.4 0Z"></path>
+    </svg>
+    <div>
+      <strong>Preview only — launch the application to generate a report</strong>
+      <p id="launch-mode-message">This HTML file was opened directly. Portable example paths and the Circuit dashboard address are shown below, but automatic detection, file pickers, Lambda URL discovery, and collectors require the local application. Open <strong>AI Usage Report</strong> and use the 127.0.0.1 address it opens.</p>
+    </div>
+  </div>
+
+  <div class="wizard-grid">
+    <section class="card full" aria-labelledby="period-title">
+      <div class="card-header">
+        <span class="step-number">1</span>
+        <div><h2 class="card-title" id="period-title">Reporting period</h2><p class="card-subtitle">Choose a preset or enter exact local dates.</p></div>
+      </div>
+      <div class="card-body field-grid">
+        <div class="field">
+          <label for="period-mode">Period</label>
+          <select id="period-mode">
+            <option value="previous_month">Previous calendar month</option>
+            <option value="today">Today</option>
+            <option value="last_7_days">Last 7 days</option>
+            <option value="current_month">Current month to date</option>
+            <option value="custom">Custom dates</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="timezone-select">Timezone</label>
+          <select id="timezone-select" required></select>
+          <span class="help">Sets the exact local date boundaries used by the collectors.</span>
+        </div>
+        <div id="timezone-manual-wrap" class="field full hidden">
+          <label for="timezone-manual">Enter timezone</label>
+          <input id="timezone-manual" type="text" placeholder="Example: America/Chicago">
+          <span class="help">Use a standard timezone name such as America/New_York, Europe/London, or Asia/Tokyo.</span>
+        </div>
+        <div class="field">
+          <label for="start-date">Start date</label>
+          <input id="start-date" type="date" required>
+        </div>
+        <div class="field">
+          <label for="end-date">End date</label>
+          <input id="end-date" type="date" required>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="bedrock-title">
+      <div class="card-header">
+        <span class="step-number">2</span>
+        <div><h2 class="card-title" id="bedrock-title">Claude Code on AWS Bedrock</h2><p class="card-subtitle">Portable rolling-day collector.</p></div>
+      </div>
+      <div class="card-body field-grid">
+        <div class="field full">
+          <div class="check-row">
+            <input id="bedrock-enabled" type="checkbox" checked>
+            <label for="bedrock-enabled">Run the Bedrock collector.</label>
+          </div>
+        </div>
+        <div class="field full">
+          <label for="bedrock-script">Collector script</label>
+          <div class="path-row">
+            <input id="bedrock-script" type="text" value="~/.bedrock/bedrock_usage_check.py" placeholder="Select or enter the local collector path">
+            <button class="btn btn-secondary" type="button" id="browse-bedrock">Choose another file</button>
+          </div>
+          <div id="bedrock-detection-status" class="inline-status" aria-live="polite">Typical path shown until the local application checks this computer.</div>
+          <span class="help">The app checks <code>BEDROCK_USAGE_SCRIPT</code>, <code>~/.bedrock/bedrock_usage_check.py</code>, and its bundled collector automatically. Choose another file only when your collector is elsewhere. Example: <code>~/tools/bedrock_usage_check.py</code> on macOS/Linux or <code>C:\Users\your-name\Tools\bedrock_usage_check.py</code> on Windows.</span>
+        </div>
+        <fieldset class="field full">
+          <legend>Credential method</legend>
+          <div class="choice-row">
+            <label class="choice"><input type="radio" name="credential-mode" value="profile" checked> AWS profile</label>
+            <label class="choice"><input type="radio" name="credential-mode" value="temporary"> Temporary credentials</label>
+          </div>
+        </fieldset>
+        <div id="profile-fields" class="field full">
+          <label for="aws-profile">AWS profile</label>
+          <select id="aws-profile"><option value="">Automatic credential resolution</option></select>
+          <span class="help">Refresh AWS single sign-on before running when credentials have expired. The native macOS app can securely import AWS variables initialized by your login shell when Automatic credential resolution is selected.</span>
+        </div>
+        <div id="temporary-fields" class="field full sensitive hidden">
+          <div class="field-grid">
+            <div class="field full">
+              <label for="access-key">Temporary access-key ID</label>
+              <input id="access-key" type="text" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="field full">
+              <label for="secret-key">Temporary secret access key</label>
+              <input id="secret-key" type="password" autocomplete="new-password">
+            </div>
+            <div class="field full">
+              <label for="session-token">Temporary session token</label>
+              <textarea id="session-token" autocomplete="off" spellcheck="false"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="field full">
+          <label for="lambda-url">Usage collector Lambda Function URL</label>
+          <input id="lambda-url" type="text" spellcheck="false" placeholder="https://abcde12345.lambda-url.us-east-1.on.aws/">
+          <div id="lambda-detection-status" class="inline-status" aria-live="polite">Launch the local application to read the configured URL from the detected collector.</div>
+          <span class="help">At startup, the app automatically populates this field when the detected collector contains a configured <code>DEFAULT_LAMBDA_URL</code>. It does not search your AWS account. Verify the displayed URL before approving egress. This is not a Bedrock model endpoint, AWS sign-in page, function Amazon Resource Name (ARN), or access key.</span>
+          <details class="help-details">
+            <summary>What is this URL, and where do I find it?</summary>
+            <div class="help-details-body">
+              <p><strong>What it does:</strong> The local Python collector sends a signed request to an AWS Lambda function that queries the approved usage data and returns the report figures.</p>
+              <p><strong>First ask the collector owner:</strong> If your team supplied the collector script, the URL may populate automatically. Otherwise ask the administrator who deployed the Bedrock usage collector for its approved Function URL.</p>
+              <p><strong>Find it in the AWS console:</strong></p>
+              <ol>
+                <li>Open AWS Console &gt; Lambda &gt; Functions.</li>
+                <li>Select the function that actually runs your Bedrock usage collector.</li>
+                <li>Open Function overview, or Configuration &gt; Function URL.</li>
+                <li>Copy the Function URL and verify that its authentication type is AWS Identity and Access Management (<code>AWS_IAM</code>).</li>
+              </ol>
+              <p><strong>Command line:</strong> <code>aws lambda get-function-url-config --function-name &lt;collector-function-name&gt; --query FunctionUrl --output text</code></p>
+              <p><strong>Example:</strong> <code>https://abcde12345.lambda-url.us-east-1.on.aws/</code></p>
+              <p>If the collector Lambda does not exist, creating a Function URL by itself is not enough—the collector owner must deploy the usage-collector function and grant your AWS identity permission. Do not enter an unverified or public (<code>NONE</code> authentication) endpoint. See the <a href="https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html" target="_blank" rel="noopener noreferrer">AWS Function URL instructions</a>.</p>
+            </div>
+          </details>
+        </div>
+        <div class="field full sensitive">
+          <div class="check-row">
+            <input id="approve-egress" type="checkbox" checked>
+            <label for="approve-egress">I approve the collector sending a SigV4-signed request, including an access-key identifier and any temporary session-token header, to the displayed Lambda Function URL.</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="codex-title">
+      <div class="card-header">
+        <span class="step-number">3</span>
+        <div><h2 class="card-title" id="codex-title">Codex and ChatGPT</h2><p class="card-subtitle">Exact local date-range telemetry.</p></div>
+      </div>
+      <div class="card-body field-grid">
+        <div class="field full">
+          <label for="sessions-dir">Codex sessions directory</label>
+          <div class="path-row">
+            <input id="sessions-dir" type="text" value="~/.codex/sessions" placeholder="Select or enter the local sessions folder">
+            <button class="btn btn-secondary" type="button" id="browse-codex">Choose another folder</button>
+          </div>
+          <div id="codex-detection-status" class="inline-status" role="status" aria-live="polite">Typical path shown until the local application checks this computer.</div>
+          <span class="help">The conventional folder is detected automatically. On macOS it is hidden; if you need to locate it manually, choose <strong>Go &gt; Go to Folder</strong> in Finder (Shift+Cmd+G), enter <code>~/.codex/sessions</code>, and press Return. The collector scans JSONL rollouts and keeps reasoning tokens inside output totals.</span>
+        </div>
+        <div class="field full security-note" style="margin:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <div><strong>No Codex credentials required</strong><p>The local collector reads only the selected sessions directory. Codex cost is reported as <strong>No Billing available</strong> because local telemetry cannot provide authoritative ChatGPT subscription billing.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card full" aria-labelledby="circuit-title">
+      <div class="card-header">
+        <span class="step-number">4</span>
+        <div><h2 class="card-title" id="circuit-title">Circuit</h2><p class="card-subtitle">Capture visible dashboard totals or enter verified figures.</p></div>
+      </div>
+      <div class="card-body field-grid">
+        <fieldset class="field full">
+          <legend>Circuit source</legend>
+          <div class="choice-row">
+            <label class="choice"><input type="radio" name="circuit-mode" value="direct"> Dashboard totals</label>
+            <label class="choice"><input type="radio" name="circuit-mode" value="derived"> Infer QTD minus current MTD</label>
+            <label class="choice"><input type="radio" name="circuit-mode" value="unavailable" checked> Not available</label>
+          </div>
+        </fieldset>
+        <div class="field full">
+          <label for="dashboard-url">Circuit Usage Dashboard URL</label>
+          <div class="button-row">
+            <input id="dashboard-url" type="text" value="https://circuit.cisco.com/app/usage-dashboard" placeholder="https://..." style="flex:1;min-width:16rem;">
+            <button class="btn btn-secondary" type="button" id="open-circuit">Open dashboard</button>
+          </div>
+          <span class="help">The Circuit Usage Dashboard is preconfigured. Open it and sign in normally. Browser security prevents this localhost app from reading another website directly, so paste the visible dashboard text below or enter the figures manually.</span>
+          <span class="help"><strong>Billing note:</strong> Circuit cost is reported as <strong>No Billing available</strong> unless the approximate cost is extracted from dashboard text you paste below.</span>
+        </div>
+
+        <div class="field full capture-panel">
+          <h3>Extract month-to-date totals from dashboard text</h3>
+          <span class="help">On the dashboard, select the visible page text (Ctrl+A/Cmd+A) and copy it. Paste it below (Ctrl+V/Cmd+V); the month-to-date token and cost fields fill automatically.</span>
+          <textarea id="circuit-page-text" placeholder="Click here and press Cmd+V (Mac) or Ctrl+V (Windows). Sensitive text is processed only in this browser tab and is not saved."></textarea>
+          <div id="circuit-capture-status" class="inline-status" role="status" aria-live="polite"></div>
+        </div>
+
+        <div id="circuit-direct" class="field full hidden">
+          <div class="field-grid">
+            <div class="field full">
+              <label for="circuit-window-kind">Dashboard window</label>
+              <select id="circuit-window-kind">
+                <option value="month_to_date">Month-to-date through retrieval date</option>
+                <option value="selected_period">Selected reporting period</option>
+                <option value="completed_month">Completed Monthly view</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="circuit-tokens">Tokens used</label>
+              <input id="circuit-tokens" type="text" inputmode="numeric" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="circuit-cost">Approximate cost</label>
+              <input id="circuit-cost" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off">
+            </div>
+          </div>
+        </div>
+
+        <div id="circuit-derived" class="field full hidden">
+          <div class="field-grid">
+            <div class="field">
+              <label for="qtd-tokens">Quarter-to-date tokens</label>
+              <input id="qtd-tokens" type="text" inputmode="numeric">
+            </div>
+            <div class="field">
+              <label for="mtd-tokens">Current month-to-date tokens</label>
+              <input id="mtd-tokens" type="text" inputmode="numeric">
+            </div>
+            <div class="field">
+              <label for="qtd-cost">Quarter-to-date approximate cost</label>
+              <input id="qtd-cost" type="text" inputmode="decimal">
+            </div>
+            <div class="field">
+              <label for="mtd-cost">Current month-to-date approximate cost</label>
+              <input id="mtd-cost" type="text" inputmode="decimal">
+            </div>
+          </div>
+          <span class="help">Allowed only during the second month of a calendar quarter. The report labels the result as Inference and shows the arithmetic.</span>
+        </div>
+
+        <div id="circuit-common" class="field full hidden">
+          <div class="field-grid">
+            <div class="field full sensitive">
+              <div class="check-row">
+                <input id="circuit-confirmed" type="checkbox" checked>
+                <label for="circuit-confirmed">I reviewed these values against the visible Circuit Usage Dashboard and confirm the stated source window.</label>
+              </div>
+            </div>
+            <div class="field full">
+              <label for="comparison">Comparison indicator</label>
+              <input id="comparison" type="text" placeholder="Example: 12% above previous month">
+            </div>
+            <div class="field full">
+              <label for="cross-charge">Dashboard cross-charge statement</label>
+              <textarea id="cross-charge" placeholder="Enter the dashboard wording exactly."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="action-bar">
+    <div class="action-copy"><strong>Generate the management report</strong><span>Missing sources remain visible and never receive invented values.</span></div>
+    <div class="button-row">
+      <button class="btn btn-primary" type="button" id="run-report" aria-describedby="run-status" aria-busy="false">
+        <span class="btn-spinner" aria-hidden="true"></span>
+        <span id="run-report-label">Run collectors and generate</span>
+      </button>
+    </div>
+  </div>
+  <div id="run-status" class="run-status" role="status" aria-live="polite"></div>
+
+  <section id="results" class="results hidden" aria-labelledby="results-title">
+    <div class="card-header" style="padding-left:0;border:0;">
+      <span class="step-number">5</span>
+      <div><h2 class="card-title" id="results-title">Report output</h2><p class="card-subtitle">Review caveats before sharing.</p></div>
+    </div>
+    <div id="source-grid" class="source-grid"></div>
+    <div class="result-tools">
+      <div>
+        <span id="word-count" class="word-count"></span>
+        <div class="view-toggle" role="tablist" aria-label="Report view" style="margin-top:0.45rem;">
+          <button class="view-btn active" type="button" role="tab" aria-selected="true" id="view-formatted">Formatted report</button>
+          <button class="view-btn" type="button" role="tab" aria-selected="false" id="view-markdown">Markdown</button>
+        </div>
+      </div>
+      <div class="button-row">
+        <button class="btn btn-quiet" type="button" id="copy-report">Copy Markdown</button>
+        <button class="btn btn-quiet" type="button" id="download-report">Download Markdown</button>
+        <button class="btn btn-secondary" type="button" id="download-word">Download Word (.doc)</button>
+        <button class="btn btn-secondary" type="button" id="print-report">Print / Save PDF</button>
+      </div>
+    </div>
+    <div id="formatted-output" class="report-panel report-formatted" role="tabpanel" aria-labelledby="view-formatted"></div>
+    <div id="markdown-output" class="report-panel report-markdown hidden" role="tabpanel" aria-labelledby="view-markdown"><pre id="report-output"></pre></div>
+  </section>
+</main>
+
+<dialog id="about-dialog" class="about-dialog" aria-labelledby="about-title">
+  <div class="about-head">
+    <h2 id="about-title">About AI Usage Report</h2>
+    <button class="btn btn-header" type="button" id="close-about">Close</button>
+  </div>
+  <div class="about-body">
+    <div class="about-version"><span>Version <span id="about-version">1.4.1</span></span><span>Release date <span id="about-date">2026-08-07</span></span></div>
+    <h3>How to use</h3>
+    <ol>
+      <li>Start the app and use the browser address it opens. This running copy is at <code id="local-app-url">the current browser address</code>. Port 8765 is only the preferred default.</li>
+      <li>Choose a preset reporting period or exact start and end dates, then select your timezone.</li>
+      <li>Confirm the automatically detected Bedrock collector and Codex sessions folder. Choose another path only when needed, and use an AWS profile when possible.</li>
+      <li>Open Circuit, copy the visible dashboard page text, paste it into the app, and verify the month-to-date totals filled automatically.</li>
+      <li>Generate the report, review every source caveat, then export Markdown, Word-compatible format, or PDF.</li>
+      <li>Close the final report tab to stop the local app automatically, or choose <strong>Quit app</strong> for an immediate shutdown.</li>
+    </ol>
+    <h3>Release notes</h3>
+    <ul>
+      <li>Embedded high-resolution chart images in Word and Print / Save PDF exports so the token bars and cost donut remain visible.</li>
+      <li>Renamed the desktop application to AI Usage Report to reflect daily, weekly, monthly, and custom reporting.</li>
+      <li>Reconciled Bedrock direct input, cache read, cache write, and output tokens; added an explicit Bedrock total and replaced the token donut with labeled platform bars that keep very small sources visible.</li>
+      <li>Renamed the cost-chart center metric to Total available cost.</li>
+      <li>Directly opened HTML now shows safe example paths, the Circuit dashboard URL, and a clear preview-only notice instead of blank fields or misleading backend errors.</li>
+      <li>Simplified the visual summary to one cross-platform token-consumption chart and one cost-share chart, with labeled pointers for zero or unavailable costs and full detail retained in the table.</li>
+      <li>Removed the optional clipboard-reading and manual extraction buttons; pasting Circuit dashboard text now triggers extraction automatically.</li>
+      <li>Fixed Finder-launched macOS apps so Automatic credential resolution securely imports only approved AWS and certificate variables from the user's login shell for the collector run.</li>
+      <li>Added a visible report-generation spinner, preselected the AWS egress and Circuit review acknowledgements, clarified unavailable billing, and moved Cost beside Source window in every report export.</li>
+      <li>Added Chrome and Firefox-compatible browser lifecycle tracking so closing the final report tab stops the local app, with a crash-safe heartbeat fallback and an explicit Quit app control.</li>
+      <li>Replaced the two-stage macOS shell launcher and executable with one Finder-launchable app and a drag-to-Applications disk image.</li>
+      <li>Added optional Developer ID signing and Apple notarization support for a normal one-click macOS launch.</li>
+      <li>Fixed AWS certificate validation in desktop builds by using the native macOS Keychain or Windows certificate store, with support for administrator-provided CA bundles.</li>
+      <li>Added a distinct certificate-verification failure category with safe remediation that does not incorrectly ask users to refresh valid AWS credentials.</li>
+      <li>Corrected Circuit extraction to pair each value with its month-to-date label, reject quarter-to-date values, and clear stale form values before parsing.</li>
+      <li>Clarified automatic Lambda URL population and added a safe URL refresh when another collector file is selected.</li>
+      <li>Added automatic Bedrock collector discovery from the environment, the conventional local folder, or the collector bundled with the app.</li>
+      <li>Added the Circuit Usage Dashboard default, paste-first automatic extraction, and automatic Codex sessions discovery.</li>
+      <li>Corrected Help and setup instructions to show the running app's exact address and treat port 8765 only as the preferred default.</li>
+      <li>Added exact macOS Gatekeeper first-launch instructions and automatic recovery when the default local port is already in use.</li>
+      <li>Added self-contained macOS and Windows desktop builds; users do not install Python.</li>
+      <li>Added daily, weekly, month-to-date, previous-month, and custom date ranges.</li>
+      <li>Added timezone selection with a manual-entry option and portable local path pickers.</li>
+      <li>Added Circuit month-to-date extraction from copied dashboard text.</li>
+      <li>Added formatted Word-compatible and Print / Save PDF exports.</li>
+      <li>Added plain-language Lambda Function URL discovery and security guidance.</li>
+    </ul>
+    <h3>Author</h3>
+    <p>Eric Rennie &middot; <a href="https://github.com/ericrennie">github.com/ericrennie</a></p>
+    <h3>Important boundaries</h3>
+    <p>Bedrock collection is a rolling number of days ending on the retrieval date and may not match a historical custom range. Its Function URL must point to the approved usage-collector Lambda, not a Bedrock endpoint or arbitrary Lambda. Codex reports <strong>No Billing available</strong>. Circuit reports <strong>No Billing available</strong> unless approximate cost is extracted from user-pasted dashboard text. Circuit values must still be reviewed because browser same-origin controls prevent automatic reading of an authenticated dashboard in another tab.</p>
+  </div>
+</dialog>
+
+<footer>
+  Sources: personal Bedrock collector, local Codex session telemetry, and user-verified Circuit dashboard data. Generated locally; methodology: monthly-ai-usage-report skill.<br>
+  Version <span id="footer-version">1.4.1</span> &nbsp;|&nbsp; Eric Rennie &middot; <a href="https://github.com/ericrennie">github.com/ericrennie</a>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var latestReport = '';
+  var latestPeriod = '';
+  var latestChartImages = null;
+  var latestChartImagePromise = null;
+  var defaultPreviousStart = '';
+  var defaultPreviousEnd = '';
+  var circuitCaptureMethod = 'direct dashboard entry';
+  var circuitParseTimer = null;
+  var lifecycleClientId = 'browser-' + (
+    window.crypto && window.crypto.randomUUID
+      ? window.crypto.randomUUID()
+      : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)
+  );
+  var lifecycleHeartbeat = null;
+  var lifecycleStreamController = null;
+  var lifecycleClosing = false;
+  var localBackendCandidate = window.location.protocol === 'http:' &&
+    (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+  var backendReady = false;
+
+  function byId(id) { return document.getElementById(id); }
+  function selected(name) {
+    var element = document.querySelector('input[name="' + name + '"]:checked');
+    return element ? element.value : '';
+  }
+
+  function lifecycleBody() {
+    return JSON.stringify({ client_id: lifecycleClientId });
+  }
+
+  function lifecyclePost(path) {
+    return fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: lifecycleBody(),
+      cache: 'no-store',
+      keepalive: true
+    });
+  }
+
+  function openLifecycleStream() {
+    if (lifecycleClosing || !window.AbortController || !window.ReadableStream) return;
+    lifecycleStreamController = new AbortController();
+    fetch('/api/client/watch?client_id=' + encodeURIComponent(lifecycleClientId), {
+      cache: 'no-store',
+      signal: lifecycleStreamController.signal
+    }).then(function (response) {
+      if (!response.ok || !response.body || !response.body.getReader) {
+        throw new Error('Browser lifecycle stream is unavailable.');
+      }
+      var reader = response.body.getReader();
+      function consume() {
+        return reader.read().then(function (result) {
+          if (!result.done && !lifecycleClosing) return consume();
+        });
+      }
+      return consume();
+    }).then(function () {
+      if (!lifecycleClosing) window.setTimeout(openLifecycleStream, 250);
+    }).catch(function () {
+      if (!lifecycleClosing) window.setTimeout(openLifecycleStream, 250);
+    });
+  }
+
+  function startLifecycle() {
+    if (!localBackendCandidate) return;
+    lifecyclePost('/api/client/open').catch(function () {});
+    openLifecycleStream();
+    lifecycleHeartbeat = window.setInterval(function () {
+      if (!lifecycleClosing) lifecyclePost('/api/client/heartbeat').catch(function () {});
+    }, 15000);
+  }
+
+  function closeLifecycle() {
+    if (!localBackendCandidate) return;
+    if (lifecycleClosing) return;
+    lifecycleClosing = true;
+    if (lifecycleHeartbeat !== null) window.clearInterval(lifecycleHeartbeat);
+    if (lifecycleStreamController !== null) lifecycleStreamController.abort();
+    var body = lifecycleBody();
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon('/api/client/close', new Blob([body], { type: 'application/json' }));
+    } else {
+      lifecyclePost('/api/client/close').catch(function () {});
+    }
+  }
+
+  function quitApp() {
+    if (!backendReady) {
+      status('Preview mode cannot stop or start the local application. Launch AI Usage Report normally.', 'error');
+      return;
+    }
+    if (!window.confirm('Quit AI Usage Report and stop its local server?')) return;
+    lifecycleClosing = true;
+    if (lifecycleHeartbeat !== null) window.clearInterval(lifecycleHeartbeat);
+    if (lifecycleStreamController !== null) lifecycleStreamController.abort();
+    var button = byId('quit-app');
+    button.disabled = true;
+    lifecyclePost('/api/quit')
+      .then(function (response) {
+        if (!response.ok) throw new Error('The local app could not be stopped.');
+        status('The local app has stopped. You can close this browser tab.', 'success');
+      })
+      .catch(function () {
+        status('The local app is stopping. You can close this browser tab.', 'success');
+      });
+  }
+
+  function updateCredentialMode() {
+    var temporary = selected('credential-mode') === 'temporary';
+    byId('temporary-fields').classList.toggle('hidden', !temporary);
+    byId('profile-fields').classList.toggle('hidden', temporary);
+  }
+
+  function updateCircuitMode() {
+    var mode = selected('circuit-mode');
+    byId('circuit-direct').classList.toggle('hidden', mode !== 'direct');
+    byId('circuit-derived').classList.toggle('hidden', mode !== 'derived');
+    byId('circuit-common').classList.toggle('hidden', mode === 'unavailable');
+  }
+
+  function status(message, type) {
+    var node = byId('run-status');
+    node.textContent = message;
+    node.className = 'run-status' + (type ? ' ' + type : '');
+  }
+
+  function setRunBusy(isBusy) {
+    var button = byId('run-report');
+    button.disabled = isBusy;
+    button.classList.toggle('is-loading', isBusy);
+    button.setAttribute('aria-busy', String(isBusy));
+    byId('run-report-label').textContent = isBusy ? 'Generating report…' : 'Run collectors and generate';
+  }
+
+  function isoDate(value) {
+    var year = value.getFullYear();
+    var month = String(value.getMonth() + 1).padStart(2, '0');
+    var day = String(value.getDate()).padStart(2, '0');
+    return year + '-' + month + '-' + day;
+  }
+
+  function todayForTimezone() {
+    try {
+      var parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: currentTimezone(), year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      var values = {};
+      parts.forEach(function (part) { values[part.type] = part.value; });
+      return new Date(Number(values.year), Number(values.month) - 1, Number(values.day));
+    } catch (_error) {
+      return new Date();
+    }
+  }
+
+  function applyPeriodPreset() {
+    var mode = byId('period-mode').value;
+    var today = todayForTimezone();
+    var start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    var end = new Date(start.getTime());
+    if (mode === 'previous_month') {
+      byId('start-date').value = defaultPreviousStart;
+      byId('end-date').value = defaultPreviousEnd;
+      return;
+    }
+    if (mode === 'last_7_days') start.setDate(start.getDate() - 6);
+    if (mode === 'current_month') start = new Date(today.getFullYear(), today.getMonth(), 1);
+    if (mode !== 'custom') {
+      byId('start-date').value = isoDate(start);
+      byId('end-date').value = isoDate(end);
+    }
+  }
+
+  function currentTimezone() {
+    return byId('timezone-select').value === '__manual__'
+      ? byId('timezone-manual').value.trim()
+      : byId('timezone-select').value;
+  }
+
+  function updateTimezoneMode() {
+    byId('timezone-manual-wrap').classList.toggle('hidden', byId('timezone-select').value !== '__manual__');
+  }
+
+  function browserTimezoneName() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }
+    catch (_error) { return ''; }
+  }
+
+  function fallbackDefaults() {
+    var today = new Date();
+    var firstThisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    var previousEnd = new Date(firstThisMonth.getTime());
+    previousEnd.setDate(previousEnd.getDate() - 1);
+    var previousStart = new Date(previousEnd.getFullYear(), previousEnd.getMonth(), 1);
+    var browserTimezone = browserTimezoneName() || 'UTC';
+    var timezones = [browserTimezone, 'UTC', 'America/Chicago', 'America/New_York', 'America/Los_Angeles', 'Europe/London', 'Asia/Tokyo']
+      .filter(function (name, index, values) { return values.indexOf(name) === index; })
+      .sort();
+    return {
+      start_date: isoDate(previousStart),
+      end_date: isoDate(previousEnd),
+      timezone: browserTimezone,
+      timezones: timezones,
+      bedrock_script: '~/.bedrock/bedrock_usage_check.py',
+      bedrock_script_found: false,
+      bedrock_script_source: 'preview',
+      bedrock_lambda_url: '',
+      aws_profiles: [],
+      codex_sessions_dir: '~/.codex/sessions',
+      codex_sessions_found: false,
+      codex_session_files: 0,
+      circuit_dashboard_url: 'https://circuit.cisco.com/app/usage-dashboard',
+      version: '1.4.1',
+      release_date: '2026-08-07'
+    };
+  }
+
+  function applyDefaults(data, previewMode) {
+    defaultPreviousStart = data.start_date || '';
+    defaultPreviousEnd = data.end_date || '';
+    byId('start-date').value = defaultPreviousStart;
+    byId('end-date').value = defaultPreviousEnd;
+    var timezoneSelect = byId('timezone-select');
+    timezoneSelect.replaceChildren();
+    var browserTimezone = browserTimezoneName();
+    var preferredTimezone = browserTimezone || data.timezone || 'UTC';
+    (data.timezones || []).forEach(function (name) {
+      var option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      timezoneSelect.appendChild(option);
+    });
+    var manualOption = document.createElement('option');
+    manualOption.value = '__manual__';
+    manualOption.textContent = 'Enter another timezone...';
+    timezoneSelect.appendChild(manualOption);
+    if ((data.timezones || []).indexOf(preferredTimezone) !== -1) {
+      timezoneSelect.value = preferredTimezone;
+    } else {
+      timezoneSelect.value = '__manual__';
+      byId('timezone-manual').value = preferredTimezone;
+    }
+    updateTimezoneMode();
+
+    byId('bedrock-script').value = data.bedrock_script || '~/.bedrock/bedrock_usage_check.py';
+    var bedrockStatus = byId('bedrock-detection-status');
+    if (previewMode) {
+      bedrockStatus.textContent = 'Typical path shown. Launch the local application to detect the actual collector on this computer.';
+      bedrockStatus.className = 'inline-status';
+    } else if (data.bedrock_script_found) {
+      var bedrockSource = {
+        environment: 'the BEDROCK_USAGE_SCRIPT environment setting',
+        conventional: 'the conventional ~/.bedrock folder',
+        bundled: 'the collector bundled with this app'
+      }[data.bedrock_script_source] || 'a local path';
+      bedrockStatus.textContent = 'Detected automatically from ' + bedrockSource + '. No file selection is required.';
+      bedrockStatus.className = 'inline-status success';
+    } else {
+      bedrockStatus.textContent = data.bedrock_script_source === 'environment_missing'
+        ? 'BEDROCK_USAGE_SCRIPT points to a file that was not found. Choose the collector file below.'
+        : 'No Bedrock collector was detected. Choose the collector file below.';
+      bedrockStatus.className = 'inline-status';
+    }
+
+    byId('lambda-url').value = data.bedrock_lambda_url || '';
+    var lambdaStatus = byId('lambda-detection-status');
+    if (data.bedrock_lambda_url) {
+      lambdaStatus.textContent = 'Populated automatically at startup from the detected collector. Verify this URL before approving egress.';
+      lambdaStatus.className = 'inline-status success';
+    } else if (previewMode) {
+      lambdaStatus.textContent = 'Launch the local application to read this URL from the detected collector, or enter a verified Function URL manually.';
+      lambdaStatus.className = 'inline-status';
+    } else {
+      lambdaStatus.textContent = 'The detected collector has no configured Lambda URL. Enter the verified Function URL supplied by the collector owner.';
+      lambdaStatus.className = 'inline-status';
+    }
+
+    byId('sessions-dir').value = data.codex_sessions_dir || '~/.codex/sessions';
+    var codexStatus = byId('codex-detection-status');
+    if (previewMode) {
+      codexStatus.textContent = 'Typical path shown. Launch the local application to detect and verify the sessions folder on this computer.';
+      codexStatus.className = 'inline-status';
+    } else if (data.codex_sessions_found) {
+      codexStatus.textContent = 'Detected automatically: ' + Number(data.codex_session_files || 0).toLocaleString() + ' local session file(s). No folder selection is required.';
+      codexStatus.className = 'inline-status success';
+    } else {
+      codexStatus.textContent = 'No conventional Codex sessions folder was detected. Use Choose another folder or the Finder Go to Folder instructions below.';
+      codexStatus.className = 'inline-status';
+    }
+
+    byId('dashboard-url').value = data.circuit_dashboard_url || 'https://circuit.cisco.com/app/usage-dashboard';
+    byId('about-version').textContent = data.version || '1.4.1';
+    byId('footer-version').textContent = data.version || '1.4.1';
+    byId('about-date').textContent = data.release_date || '2026-08-07';
+    var profile = byId('aws-profile');
+    profile.replaceChildren();
+    var automatic = document.createElement('option');
+    automatic.value = '';
+    automatic.textContent = 'Automatic credential resolution';
+    profile.appendChild(automatic);
+    (data.aws_profiles || []).forEach(function (name) {
+      var option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      profile.appendChild(option);
+    });
+  }
+
+  function enterPreviewMode(message) {
+    backendReady = false;
+    byId('launch-mode-warning').classList.remove('hidden');
+    if (message) byId('launch-mode-message').textContent = message;
+    byId('run-report').disabled = true;
+    byId('run-report').setAttribute('aria-disabled', 'true');
+    byId('run-report-label').textContent = 'Launch the app to generate';
+    byId('browse-bedrock').disabled = true;
+    byId('browse-codex').disabled = true;
+    byId('quit-app').disabled = true;
+    status('Preview-only mode: open AI Usage Report and use the 127.0.0.1 address it launches.', '');
+  }
+
+  function loadDefaults() {
+    if (!localBackendCandidate) {
+      applyDefaults(fallbackDefaults(), true);
+      enterPreviewMode();
+      return;
+    }
+    fetch('/api/defaults', { cache: 'no-store' })
+      .then(function (response) {
+        if (!response.ok) throw new Error('Could not load local defaults.');
+        return response.json();
+      })
+      .then(function (data) {
+        backendReady = true;
+        applyDefaults(data, false);
+        byId('launch-mode-warning').classList.add('hidden');
+        byId('run-report').disabled = false;
+        byId('run-report').removeAttribute('aria-disabled');
+        byId('run-report-label').textContent = 'Run collectors and generate';
+        byId('browse-bedrock').disabled = false;
+        byId('browse-codex').disabled = false;
+        byId('quit-app').disabled = false;
+      })
+      .catch(function () {
+        applyDefaults(fallbackDefaults(), true);
+        enterPreviewMode('The local application backend could not be reached. Close this tab, start AI Usage Report, and use the 127.0.0.1 address it opens. Portable example paths and the Circuit dashboard address are shown below.');
+      });
+  }
+
+  function payload() {
+    var credentialMode = selected('credential-mode');
+    var circuitMode = selected('circuit-mode');
+    return {
+      start_date: byId('start-date').value,
+      end_date: byId('end-date').value,
+      timezone: currentTimezone(),
+      bedrock: {
+        enabled: byId('bedrock-enabled').checked,
+        script: byId('bedrock-script').value.trim(),
+        profile: credentialMode === 'profile' ? byId('aws-profile').value : '',
+        access_key_id: credentialMode === 'temporary' ? byId('access-key').value.trim() : '',
+        secret_access_key: credentialMode === 'temporary' ? byId('secret-key').value : '',
+        session_token: credentialMode === 'temporary' ? byId('session-token').value.trim() : '',
+        lambda_url: byId('lambda-url').value.trim(),
+        approved_egress: byId('approve-egress').checked
+      },
+      codex: { sessions_dir: byId('sessions-dir').value.trim() },
+      circuit: {
+        mode: circuitMode,
+        dashboard_url: byId('dashboard-url').value.trim(),
+        window_kind: byId('circuit-window-kind').value,
+        capture_method: circuitCaptureMethod,
+        tokens: byId('circuit-tokens').value.trim(),
+        cost: byId('circuit-cost').value.trim(),
+        qtd_tokens: byId('qtd-tokens').value.trim(),
+        mtd_tokens: byId('mtd-tokens').value.trim(),
+        qtd_cost: byId('qtd-cost').value.trim(),
+        mtd_cost: byId('mtd-cost').value.trim(),
+        comparison: byId('comparison').value.trim(),
+        cross_charge: byId('cross-charge').value.trim(),
+        confirmed: byId('circuit-confirmed').checked
+      }
+    };
+  }
+
+  function sourceCard(name, source) {
+    var card = document.createElement('div');
+    var sourceStatus = source.status || 'unavailable';
+    card.className = 'source-card ' + sourceStatus;
+    var heading = document.createElement('div');
+    heading.className = 'source-name';
+    heading.textContent = name;
+    var state = document.createElement('div');
+    state.className = 'source-status';
+    state.textContent = sourceStatus;
+    var detail = document.createElement('div');
+    detail.className = 'source-message';
+    if (source.failure) {
+      detail.textContent = source.failure.category + ': ' + source.failure.message;
+    } else {
+      detail.textContent = (source.window || 'Selected source window') + ' collected.';
+    }
+    card.appendChild(heading);
+    card.appendChild(state);
+    card.appendChild(detail);
+    return card;
+  }
+
+  function usableSource(source) {
+    return Boolean(source && (source.status === 'verified' || source.status === 'inference'));
+  }
+
+  function numericValue(value) {
+    var parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  }
+
+  function exactNumber(value) {
+    return Math.round(numericValue(value)).toLocaleString();
+  }
+
+  function compactNumber(value) {
+    var number = numericValue(value);
+    var scales = [
+      { size: 1000000000, suffix: 'B' },
+      { size: 1000000, suffix: 'M' },
+      { size: 1000, suffix: 'K' }
+    ];
+    for (var index = 0; index < scales.length; index += 1) {
+      if (number >= scales[index].size) {
+        var scaled = number / scales[index].size;
+        return scaled.toLocaleString(undefined, {
+          minimumFractionDigits: scaled < 10 ? 1 : 0,
+          maximumFractionDigits: scaled < 10 ? 1 : 0
+        }) + scales[index].suffix;
+      }
+    }
+    return exactNumber(number);
+  }
+
+  function moneyValue(value) {
+    if (value === null || value === undefined || String(value).trim() === '') return null;
+    var number = Number(value);
+    if (!Number.isFinite(number) || number < 0) return null;
+    return '$' + number.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function visualCard(title, subtitle) {
+    var card = document.createElement('section');
+    card.className = 'visual-card';
+    var head = document.createElement('div');
+    head.className = 'visual-card-head';
+    var titleNode = document.createElement('div');
+    titleNode.className = 'visual-card-title';
+    titleNode.setAttribute('role', 'heading');
+    titleNode.setAttribute('aria-level', '3');
+    titleNode.textContent = title;
+    var subtitleNode = document.createElement('div');
+    subtitleNode.className = 'visual-card-subtitle';
+    subtitleNode.textContent = subtitle;
+    head.appendChild(titleNode);
+    head.appendChild(subtitleNode);
+    card.appendChild(head);
+    return card;
+  }
+
+  function addVisualNote(card, text) {
+    if (!text) return;
+    var note = document.createElement('div');
+    note.className = 'visual-note';
+    note.textContent = text;
+    card.appendChild(note);
+  }
+
+  function optionalNumber(value) {
+    if (value === null || value === undefined || String(value).trim() === '') return null;
+    var number = Number(value);
+    return Number.isFinite(number) && number >= 0 ? number : null;
+  }
+
+  function svgNode(name, attributes) {
+    var node = document.createElementNS('http://www.w3.org/2000/svg', name);
+    Object.keys(attributes || {}).forEach(function (key) { node.setAttribute(key, attributes[key]); });
+    return node;
+  }
+
+  function polarPoint(centerX, centerY, radius, angleDegrees) {
+    var angle = (angleDegrees - 90) * Math.PI / 180;
+    return {
+      x: centerX + radius * Math.cos(angle),
+      y: centerY + radius * Math.sin(angle)
+    };
+  }
+
+  function addPlatformBarChart(card, items, options) {
+    var total = items.reduce(function (sum, item) {
+      return sum + (item.available ? numericValue(item.value) : 0);
+    }, 0);
+    var totalBox = document.createElement('div');
+    totalBox.className = 'platform-total';
+    var totalLabel = document.createElement('span');
+    totalLabel.className = 'platform-total-label';
+    totalLabel.textContent = options.totalLabel;
+    var totalValue = document.createElement('span');
+    totalValue.className = 'platform-total-value';
+    totalValue.textContent = options.formatTotal(total);
+    totalValue.title = exactNumber(total) + ' tokens';
+    totalBox.appendChild(totalLabel);
+    totalBox.appendChild(totalValue);
+    card.appendChild(totalBox);
+
+    var chart = document.createElement('div');
+    chart.className = 'platform-bar-chart export-chart-wrap';
+    var svg = svgNode('svg', {
+      class: 'platform-bar-chart-svg export-source-svg',
+      viewBox: '0 0 520 156',
+      role: 'img',
+      'aria-label': items.map(function (item) {
+      return item.label + ': ' + options.formatItem(item, total);
+      }).join('; ')
+    });
+    var toneColors = {
+      'tone-midnight': '#0D274D',
+      'tone-sky': '#00BCEB',
+      'tone-green': '#74BF4B'
+    };
+    items.forEach(function (item, index) {
+      var value = item.available ? numericValue(item.value) : 0;
+      var percentage = total ? value / total * 100 : 0;
+      var rowY = 4 + index * 51;
+      var label = svgNode('text', {
+        x: '0', y: String(rowY + 12), fill: '#6B7F94',
+        'font-family': 'Arial, sans-serif', 'font-size': '12', 'font-weight': '600'
+      });
+      label.textContent = item.label;
+      svg.appendChild(label);
+      var displayValue = svgNode('text', {
+        x: '520', y: String(rowY + 12), fill: '#0D274D',
+        'font-family': 'Arial, sans-serif', 'font-size': '12', 'font-weight': '700',
+        'text-anchor': 'end'
+      });
+      displayValue.textContent = options.formatItem(item, total);
+      svg.appendChild(displayValue);
+      svg.appendChild(svgNode('rect', {
+        x: '0', y: String(rowY + 23), width: '520', height: '12', rx: '6', fill: '#DDE3EA'
+      }));
+      if (value > 0 && percentage < 0.5) {
+        svg.appendChild(svgNode('circle', {
+          cx: '6', cy: String(rowY + 29), r: '4.5', fill: toneColors[item.tone],
+          stroke: '#FFFFFF', 'stroke-width': '2'
+        }));
+      } else if (value > 0) {
+        svg.appendChild(svgNode('rect', {
+          x: '0', y: String(rowY + 23),
+          width: String(Math.max(0, Math.min(520, 520 * percentage / 100))),
+          height: '12', rx: '6', fill: toneColors[item.tone]
+        }));
+      }
+    });
+    chart.appendChild(svg);
+    card.appendChild(chart);
+    addVisualNote(card, options.note);
+  }
+
+  function addDonutChart(card, items, options) {
+    var total = items.reduce(function (sum, item) {
+      return sum + (item.available ? numericValue(item.value) : 0);
+    }, 0);
+    var wrap = document.createElement('div');
+    wrap.className = 'donut-chart-wrap export-chart-wrap';
+    var svg = svgNode('svg', {
+      class: 'donut-chart export-source-svg',
+      viewBox: '0 0 360 224',
+      role: 'img',
+      'aria-label': items.map(function (item) {
+        return item.label + ': ' + options.formatItem(item, total);
+      }).join('; ')
+    });
+    var centerX = 105;
+    var centerY = 112;
+    var radius = 67;
+    svg.appendChild(svgNode('circle', { class: 'donut-base', cx: centerX, cy: centerY, r: radius }));
+
+    var offset = 0;
+    items.forEach(function (item) {
+      var value = item.available ? numericValue(item.value) : 0;
+      if (!value || !total) return;
+      var percentage = value / total * 100;
+      var slice = svgNode('circle', {
+        class: 'donut-slice ' + item.tone,
+        cx: centerX,
+        cy: centerY,
+        r: radius,
+        pathLength: '100',
+        'stroke-dasharray': percentage + ' ' + (100 - percentage),
+        'stroke-dashoffset': String(-offset),
+        transform: 'rotate(-90 ' + centerX + ' ' + centerY + ')'
+      });
+      var title = svgNode('title');
+      title.textContent = item.label + ': ' + options.formatItem(item, total);
+      slice.appendChild(title);
+      svg.appendChild(slice);
+      offset += percentage;
+    });
+
+    var pointerItems = items.filter(function (item) {
+      return !item.available || numericValue(item.value) === 0;
+    });
+    pointerItems.forEach(function (item, index) {
+      var calloutY = 53 + index * 55;
+      var angle = 48 + index * 34;
+      var inner = polarPoint(centerX, centerY, radius - 13, angle);
+      var outer = polarPoint(centerX, centerY, radius + 13, angle);
+      svg.appendChild(svgNode('line', {
+        class: 'donut-zero-mark ' + item.tone,
+        x1: inner.x.toFixed(1),
+        y1: inner.y.toFixed(1),
+        x2: outer.x.toFixed(1),
+        y2: outer.y.toFixed(1)
+      }));
+      svg.appendChild(svgNode('polyline', {
+        class: 'donut-pointer ' + item.tone,
+        points: outer.x.toFixed(1) + ',' + outer.y.toFixed(1) + ' 196,' + calloutY + ' 207,' + calloutY
+      }));
+      var callout = svgNode('text', { class: 'donut-callout', x: '213', y: String(calloutY - 4) });
+      var calloutLabel = svgNode('tspan', { class: 'donut-callout-label', x: '213' });
+      calloutLabel.textContent = item.pointerLabel || item.label;
+      var calloutValue = svgNode('tspan', { class: 'donut-callout-value', x: '213', dy: '15' });
+      calloutValue.textContent = options.pointerText(item);
+      callout.appendChild(calloutLabel);
+      callout.appendChild(calloutValue);
+      svg.appendChild(callout);
+    });
+
+    var centerLabel = svgNode('text', { class: 'donut-center-label', x: centerX, y: centerY - 5 });
+    centerLabel.textContent = options.centerLabel;
+    svg.appendChild(centerLabel);
+    var centerValue = svgNode('text', { class: 'donut-center-value', x: centerX, y: centerY + 17 });
+    centerValue.textContent = options.formatTotal(total);
+    svg.appendChild(centerValue);
+    wrap.appendChild(svg);
+    card.appendChild(wrap);
+
+    var legend = document.createElement('ul');
+    legend.className = 'chart-legend';
+    items.forEach(function (item) {
+      var listItem = document.createElement('li');
+      var marker = document.createElement('span');
+      marker.className = 'legend-marker ' + item.tone;
+      marker.setAttribute('aria-hidden', 'true');
+      var label = document.createElement('span');
+      label.className = 'legend-label';
+      label.textContent = item.label;
+      var value = document.createElement('span');
+      value.className = 'legend-value';
+      value.textContent = options.formatItem(item, total);
+      listItem.appendChild(marker);
+      listItem.appendChild(label);
+      listItem.appendChild(value);
+      legend.appendChild(listItem);
+    });
+    card.appendChild(legend);
+    addVisualNote(card, options.note);
+  }
+
+  function buildVisualSummary(result) {
+    var sources = result.sources || {};
+    var bedrock = sources.bedrock || {};
+    var codex = sources.codex || {};
+    var circuit = sources.circuit || {};
+    var bedrockData = usableSource(bedrock) ? (bedrock.data || {}) : {};
+    var bedrockSummary = bedrockData.summary || {};
+    var bedrockModels = Array.isArray(bedrockData.models) ? bedrockData.models : [];
+    var reportedBedrockUsage = bedrockData.reported_token_usage || {};
+    var codexData = usableSource(codex) ? (codex.data || {}) : {};
+    var codexUsage = codexData.usage || {};
+    var circuitData = usableSource(circuit) ? (circuit.data || {}) : {};
+    var bedrockDirectInput = reportedBedrockUsage.direct_input_tokens !== undefined
+      ? numericValue(reportedBedrockUsage.direct_input_tokens)
+      : numericValue(bedrockSummary.input_tokens);
+    var bedrockCacheRead = reportedBedrockUsage.cache_read_tokens !== undefined
+      ? numericValue(reportedBedrockUsage.cache_read_tokens)
+      : bedrockModels.reduce(function (sum, item) { return sum + numericValue(item.cache_read_tokens); }, 0);
+    var bedrockCacheWrite = reportedBedrockUsage.cache_write_tokens !== undefined
+      ? numericValue(reportedBedrockUsage.cache_write_tokens)
+      : bedrockModels.reduce(function (sum, item) { return sum + numericValue(item.cache_write_tokens); }, 0);
+    var bedrockOutput = reportedBedrockUsage.output_tokens !== undefined
+      ? numericValue(reportedBedrockUsage.output_tokens)
+      : numericValue(bedrockSummary.output_tokens);
+    var bedrockTokens = bedrockDirectInput + bedrockCacheRead + bedrockCacheWrite + bedrockOutput;
+    var codexTokens = numericValue(codexUsage.total_tokens);
+    var circuitTokens = numericValue(circuitData.tokens);
+    var bedrockCost = usableSource(bedrock) ? optionalNumber(bedrockSummary.total_cost) : null;
+    var circuitCost = usableSource(circuit) && circuitData.method === 'parsed from user-copied dashboard text'
+      ? optionalNumber(circuitData.approximate_cost)
+      : null;
+
+    var section = document.createElement('section');
+    section.className = 'visual-summary';
+    section.setAttribute('aria-labelledby', 'visual-summary-title');
+    var heading = document.createElement('h2');
+    heading.id = 'visual-summary-title';
+    heading.textContent = 'Usage at a glance';
+    var intro = document.createElement('p');
+    intro.className = 'visual-intro';
+    intro.textContent = 'Two charts show reported token and cost share. Detailed metrics and source windows remain in the table below.';
+    section.appendChild(heading);
+    section.appendChild(intro);
+
+    var visualGrid = document.createElement('div');
+    visualGrid.className = 'visual-grid';
+    var tokenCard = visualCard('Token consumption by platform', 'Share of reported tokens across the three sources');
+    addPlatformBarChart(tokenCard, [
+      { label: 'Claude Code / AWS Bedrock', pointerLabel: 'Bedrock', value: bedrockTokens, available: usableSource(bedrock), tone: 'tone-midnight' },
+      { label: 'Codex', pointerLabel: 'Codex', value: codexTokens, available: usableSource(codex), tone: 'tone-sky' },
+      { label: 'Circuit', pointerLabel: 'Circuit', value: circuitTokens, available: usableSource(circuit), tone: 'tone-green' }
+    ], {
+      totalLabel: 'Total reported tokens',
+      formatTotal: compactNumber,
+      formatItem: function (item, total) {
+        if (!item.available) return 'Unavailable';
+        var percentage = total ? numericValue(item.value) / total * 100 : 0;
+        var share = percentage > 0 && percentage < 0.1 ? '<0.1%' : percentage.toFixed(1) + '%';
+        return compactNumber(item.value) + ' · ' + share;
+      },
+      note: 'Bedrock includes direct input, cache read, cache write, and output. Directional comparison only: providers use different token accounting and source windows. See the table below for exact values.'
+    });
+    visualGrid.appendChild(tokenCard);
+
+    var costCard = visualCard('Cost share by platform', 'Share of available estimated or approximate cost');
+    addDonutChart(costCard, [
+      { label: 'Claude Code / AWS Bedrock', pointerLabel: 'Bedrock', value: bedrockCost || 0, available: bedrockCost !== null, tone: 'tone-midnight', qualifier: 'estimated' },
+      { label: 'Codex', pointerLabel: 'Codex', value: 0, available: false, tone: 'tone-sky' },
+      { label: 'Circuit', pointerLabel: 'Circuit', value: circuitCost || 0, available: circuitCost !== null, tone: 'tone-green', qualifier: 'approximate' }
+    ], {
+      centerLabel: 'Total available cost',
+      formatTotal: function (value) { return moneyValue(value) || '$0.00'; },
+      formatItem: function (item, total) {
+        if (!item.available) return 'No Billing available';
+        var share = total ? (numericValue(item.value) / total * 100).toFixed(1) + '%' : '0.0%';
+        return (moneyValue(item.value) || '$0.00') + ' ' + item.qualifier + ' · ' + share;
+      },
+      pointerText: function (item) {
+        return item.available ? (moneyValue(item.value) || '$0.00') : 'No Billing available';
+      },
+      note: 'Percentages use only available costs. Zero and unavailable costs remain visible as labeled pointers; Circuit requires pasted dashboard text.'
+    });
+    visualGrid.appendChild(costCard);
+    section.appendChild(visualGrid);
+    return section;
+  }
+
+  function insertVisualSummary(result, target) {
+    var summary = buildVisualSummary(result);
+    var firstReportSection = target.querySelector('h2');
+    target.insertBefore(summary, firstReportSection || null);
+  }
+
+  function appendInline(parent, value) {
+    var text = String(value || '');
+    var position = 0;
+    while (position < text.length) {
+      var start = text.indexOf('**', position);
+      if (start === -1) {
+        parent.appendChild(document.createTextNode(text.slice(position)));
+        return;
+      }
+      var end = text.indexOf('**', start + 2);
+      if (end === -1) {
+        parent.appendChild(document.createTextNode(text.slice(position)));
+        return;
+      }
+      parent.appendChild(document.createTextNode(text.slice(position, start)));
+      var strong = document.createElement('strong');
+      strong.textContent = text.slice(start + 2, end);
+      parent.appendChild(strong);
+      position = end + 2;
+    }
+  }
+
+  function splitTableRow(line) {
+    var value = String(line || '').trim();
+    if (value.charAt(0) === '|') value = value.slice(1);
+    if (value.charAt(value.length - 1) === '|') value = value.slice(0, -1);
+    var cells = [];
+    var current = '';
+    for (var index = 0; index < value.length; index += 1) {
+      var character = value.charAt(index);
+      if (character === '\\' && value.charAt(index + 1) === '|') {
+        current += '|';
+        index += 1;
+      } else if (character === '|') {
+        cells.push(current.trim());
+        current = '';
+      } else {
+        current += character;
+      }
+    }
+    cells.push(current.trim());
+    return cells;
+  }
+
+  function isTableSeparator(line) {
+    var cells = splitTableRow(line);
+    return cells.length > 0 && cells.every(function (cell) {
+      return /^:?-{3,}:?$/.test(cell);
+    });
+  }
+
+  function startsBlock(lines, index) {
+    var line = lines[index] || '';
+    var next = lines[index + 1] || '';
+    return /^#{1,3}\s+/.test(line) || /^-\s+/.test(line) ||
+      (line.indexOf('|') !== -1 && isTableSeparator(next));
+  }
+
+  function renderMarkdown(markdown, target) {
+    var lines = String(markdown || '').replace(/\r\n?/g, '\n').split('\n');
+    var fragment = document.createDocumentFragment();
+    var index = 0;
+    target.replaceChildren();
+
+    while (index < lines.length) {
+      var line = lines[index];
+      if (!line.trim()) {
+        index += 1;
+        continue;
+      }
+
+      var headingMatch = line.match(/^(#{1,3})\s+(.+)$/);
+      if (headingMatch) {
+        var heading = document.createElement('h' + headingMatch[1].length);
+        appendInline(heading, headingMatch[2]);
+        fragment.appendChild(heading);
+        index += 1;
+        continue;
+      }
+
+      if (line.indexOf('|') !== -1 && isTableSeparator(lines[index + 1] || '')) {
+        var headers = splitTableRow(line);
+        var wrapper = document.createElement('div');
+        wrapper.className = 'report-table-wrap';
+        var table = document.createElement('table');
+        table.className = 'report-table';
+        var thead = document.createElement('thead');
+        var headerRow = document.createElement('tr');
+        headers.forEach(function (cell) {
+          var th = document.createElement('th');
+          th.setAttribute('scope', 'col');
+          appendInline(th, cell);
+          headerRow.appendChild(th);
+        });
+        thead.appendChild(headerRow);
+        table.appendChild(thead);
+        var tbody = document.createElement('tbody');
+        index += 2;
+        while (index < lines.length && lines[index].trim() && lines[index].indexOf('|') !== -1) {
+          var row = document.createElement('tr');
+          var cells = splitTableRow(lines[index]);
+          headers.forEach(function (_header, cellIndex) {
+            var td = document.createElement('td');
+            appendInline(td, cells[cellIndex] || '');
+            row.appendChild(td);
+          });
+          tbody.appendChild(row);
+          index += 1;
+        }
+        table.appendChild(tbody);
+        wrapper.appendChild(table);
+        fragment.appendChild(wrapper);
+        continue;
+      }
+
+      if (/^-\s+/.test(line)) {
+        var list = document.createElement('ul');
+        while (index < lines.length && /^-\s+/.test(lines[index])) {
+          var item = document.createElement('li');
+          appendInline(item, lines[index].replace(/^-\s+/, ''));
+          list.appendChild(item);
+          index += 1;
+        }
+        fragment.appendChild(list);
+        continue;
+      }
+
+      var paragraphLines = [];
+      while (index < lines.length && lines[index].trim() && !startsBlock(lines, index)) {
+        paragraphLines.push(lines[index].trim());
+        index += 1;
+      }
+      if (paragraphLines.length) {
+        var paragraph = document.createElement('p');
+        appendInline(paragraph, paragraphLines.join(' '));
+        fragment.appendChild(paragraph);
+      } else {
+        index += 1;
+      }
+    }
+    target.appendChild(fragment);
+  }
+
+  function setReportView(view) {
+    var formatted = view !== 'markdown';
+    byId('formatted-output').classList.toggle('hidden', !formatted);
+    byId('markdown-output').classList.toggle('hidden', formatted);
+    byId('view-formatted').classList.toggle('active', formatted);
+    byId('view-formatted').setAttribute('aria-selected', String(formatted));
+    byId('view-markdown').classList.toggle('active', !formatted);
+    byId('view-markdown').setAttribute('aria-selected', String(!formatted));
+  }
+
+  function renderResult(result) {
+    latestReport = result.report || '';
+    latestPeriod = result.download_slug || 'report';
+    latestChartImages = null;
+    latestChartImagePromise = null;
+    byId('report-output').textContent = latestReport;
+    var formattedOutput = byId('formatted-output');
+    renderMarkdown(latestReport, formattedOutput);
+    insertVisualSummary(result, formattedOutput);
+    setReportView('formatted');
+    byId('word-count').textContent = (result.word_count || 0) + ' words; target under 500.';
+    var grid = byId('source-grid');
+    grid.replaceChildren(
+      sourceCard('Claude Code / Bedrock', result.sources.bedrock),
+      sourceCard('Codex / ChatGPT', result.sources.codex),
+      sourceCard('Circuit', result.sources.circuit)
+    );
+    byId('results').classList.remove('hidden');
+    byId('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function runReport() {
+    if (!backendReady) {
+      status('Launch AI Usage Report and use the 127.0.0.1 address it opens before generating a report.', 'error');
+      return;
+    }
+    setRunBusy(true);
+    status('Generating report. Running local collectors; Bedrock may take up to two minutes.', '');
+    fetch('/api/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload())
+    })
+      .then(function (response) {
+        return response.json().then(function (body) {
+          if (!response.ok) throw new Error(body.error || 'Report generation failed.');
+          return body;
+        });
+      })
+      .then(function (result) {
+        renderResult(result);
+        status('Report generated. Review source status and caveats before sharing.', 'success');
+      })
+      .catch(function (error) { status(error.message, 'error'); })
+      .finally(function () {
+        byId('access-key').value = '';
+        byId('secret-key').value = '';
+        byId('session-token').value = '';
+        setRunBusy(false);
+      });
+  }
+
+  function copyReport() {
+    if (!latestReport) return;
+    navigator.clipboard.writeText(latestReport)
+      .then(function () { status('Report copied to the clipboard.', 'success'); })
+      .catch(function () { status('Clipboard access failed. Select the report text manually.', 'error'); });
+  }
+
+  function downloadReport() {
+    if (!latestReport) return;
+    var blob = new Blob([latestReport], { type: 'text/markdown;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = 'ai-usage-report-' + latestPeriod + '.md';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function inlineExportStyles(source, clone) {
+    var properties = [
+      'align-items', 'background', 'background-color', 'border', 'border-radius',
+      'bottom', 'box-shadow', 'box-sizing', 'color', 'display', 'fill',
+      'font-family', 'font-size', 'font-style', 'font-variant-numeric',
+      'font-weight', 'gap', 'grid-column', 'grid-row', 'grid-template-columns',
+      'grid-template-rows', 'height', 'justify-content', 'left', 'letter-spacing',
+      'line-height', 'list-style', 'margin', 'max-width', 'min-width', 'opacity',
+      'overflow', 'overflow-wrap', 'padding', 'place-items', 'position', 'right',
+      'stroke', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap',
+      'stroke-width', 'text-align', 'text-anchor', 'text-transform', 'top',
+      'transform', 'transform-origin', 'vertical-align', 'white-space', 'width'
+    ];
+    var sourceNodes = [source].concat(Array.from(source.querySelectorAll('*')));
+    var cloneNodes = [clone].concat(Array.from(clone.querySelectorAll('*')));
+    sourceNodes.forEach(function (sourceNode, index) {
+      var cloneNode = cloneNodes[index];
+      if (!cloneNode || !cloneNode.style) return;
+      var computed = window.getComputedStyle(sourceNode);
+      properties.forEach(function (property) {
+        var value = computed.getPropertyValue(property);
+        if (value) cloneNode.style.setProperty(property, value);
+      });
+    });
+  }
+
+  function rasterizeChartSvg(svg) {
+    var viewBox = svg.viewBox && svg.viewBox.baseVal;
+    var bounds = svg.getBoundingClientRect();
+    var width = Math.max(1, Math.ceil(viewBox && viewBox.width ? viewBox.width : bounds.width));
+    var height = Math.max(1, Math.ceil(viewBox && viewBox.height ? viewBox.height : bounds.height));
+    var scale = 2;
+    var clone = svg.cloneNode(true);
+    inlineExportStyles(svg, clone);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.style.width = width + 'px';
+    clone.style.height = height + 'px';
+    clone.style.margin = '0';
+    var serialized = new XMLSerializer().serializeToString(clone);
+    var source = URL.createObjectURL(new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' }));
+    return new Promise(function (resolve, reject) {
+      var image = new Image();
+      image.onload = function () {
+        try {
+          var canvas = document.createElement('canvas');
+          canvas.width = width * scale;
+          canvas.height = height * scale;
+          var context = canvas.getContext('2d');
+          context.scale(scale, scale);
+          context.fillStyle = '#FFFFFF';
+          context.fillRect(0, 0, width, height);
+          context.drawImage(image, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/png'));
+        } catch (error) {
+          reject(error);
+        } finally {
+          URL.revokeObjectURL(source);
+        }
+      };
+      image.onerror = function () {
+        URL.revokeObjectURL(source);
+        reject(new Error('A chart could not be converted for export.'));
+      };
+      image.src = source;
+    });
+  }
+
+  function chartImagesForExport() {
+    if (latestChartImages) return Promise.resolve(latestChartImages);
+    if (latestChartImagePromise) return latestChartImagePromise;
+    var charts = Array.from(byId('formatted-output').querySelectorAll('.export-source-svg'));
+    latestChartImagePromise = Promise.all(charts.map(rasterizeChartSvg)).then(function (images) {
+      latestChartImages = images;
+      latestChartImagePromise = null;
+      return images;
+    }).catch(function (error) {
+      latestChartImagePromise = null;
+      throw error;
+    });
+    return latestChartImagePromise;
+  }
+
+  function reportHtmlWithEmbeddedCharts(chartImages) {
+    var exportRoot = byId('formatted-output').cloneNode(true);
+    var charts = Array.from(exportRoot.querySelectorAll('.export-source-svg'));
+    charts.forEach(function (chart, index) {
+      var image = document.createElement('img');
+      var isDonut = chart.classList.contains('donut-chart');
+      var displayWidth = isDonut ? 500 : 640;
+      var viewBox = chart.getAttribute('viewBox') || '';
+      var dimensions = viewBox.trim().split(/\s+/).map(Number);
+      var displayHeight = dimensions.length === 4 && dimensions[2] > 0
+        ? Math.round(displayWidth * dimensions[3] / dimensions[2])
+        : undefined;
+      image.className = 'export-chart-image';
+      image.src = chartImages[index];
+      image.alt = chart.getAttribute('aria-label') || 'Report chart';
+      image.setAttribute('width', String(displayWidth));
+      if (displayHeight) image.setAttribute('height', String(displayHeight));
+      image.style.display = 'block';
+      image.style.width = displayWidth + 'px';
+      image.style.maxWidth = '100%';
+      image.style.height = 'auto';
+      chart.replaceWith(image);
+    });
+    exportRoot.querySelectorAll('.visual-card').forEach(function (card) {
+      card.style.breakInside = 'avoid';
+      card.style.pageBreakInside = 'avoid';
+    });
+    exportRoot.querySelectorAll('table').forEach(function (table) {
+      table.setAttribute('width', '100%');
+      table.style.width = '100%';
+      table.style.tableLayout = 'fixed';
+    });
+    return exportRoot.innerHTML;
+  }
+
+  function installPrintChartImages(chartImages) {
+    var charts = Array.from(byId('formatted-output').querySelectorAll('.export-source-svg'));
+    charts.forEach(function (chart, index) {
+      var wrap = chart.parentElement;
+      wrap.querySelectorAll('.print-chart-image').forEach(function (node) { node.remove(); });
+      var image = document.createElement('img');
+      image.className = 'export-chart-image print-chart-image';
+      image.src = chartImages[index];
+      image.alt = chart.getAttribute('aria-label') || 'Report chart';
+      wrap.appendChild(image);
+      wrap.classList.add('has-print-image');
+    });
+  }
+
+  function downloadWord() {
+    if (!latestReport) return;
+    status('Preparing chart images for Word…', '');
+    chartImagesForExport().then(function (chartImages) {
+      var reportHtml = reportHtmlWithEmbeddedCharts(chartImages);
+      var styles = '<style>' +
+        '@page{size:letter portrait;margin:0.55in}' +
+        'body{font-family:Arial,sans-serif;color:#1B2A3D;font-size:11pt;line-height:1.45;margin:0}' +
+        'h1,h2,h3,strong{color:#0D274D}h1{font-size:22pt}h2{font-size:15pt;border-bottom:2px solid #00BCEB;padding-bottom:5pt}' +
+        '.visual-summary{margin:14pt 0}.visual-intro,.visual-card-subtitle,.visual-note,.legend-label{color:#6B7F94}' +
+        '.visual-grid{display:block}.visual-card{border:0;padding:0;margin:9pt 0;page-break-inside:avoid;break-inside:avoid}.export-chart-image{display:block;max-width:100%;height:auto;border:0}.visual-card-title{font-size:11pt;font-weight:bold;color:#0D274D}' +
+        '.platform-total{padding:6pt;background:#F4F6F8;margin:6pt 0}.platform-total-label{color:#6B7F94;font-size:8pt;font-weight:bold}.platform-total-value{float:right;color:#0D274D;font-weight:bold}.platform-bar-row{margin:7pt 0}.platform-bar-head{display:flex;justify-content:space-between}.platform-bar-label{color:#6B7F94}.platform-bar-value{font-weight:bold;color:#0D274D}.platform-bar-track{height:8pt;background:#DDE3EA;border-radius:8pt}.platform-bar-fill{height:8pt;border-radius:8pt}.platform-bar-marker{display:inline-block;width:6pt;height:6pt;border-radius:50%;margin-top:1pt}' +
+        '.donut-chart{width:260pt;height:auto}.donut-base{fill:none;stroke:#DDE3EA;stroke-width:24}.donut-slice{fill:none;stroke-width:24}.donut-zero-mark{fill:none;stroke-width:5}.donut-pointer{fill:none;stroke-width:1.5}.donut-slice.tone-midnight,.donut-zero-mark.tone-midnight,.donut-pointer.tone-midnight{stroke:#0D274D}.donut-slice.tone-sky,.donut-zero-mark.tone-sky,.donut-pointer.tone-sky{stroke:#00BCEB}.donut-slice.tone-green,.donut-zero-mark.tone-green,.donut-pointer.tone-green{stroke:#74BF4B}.donut-callout{fill:#0D274D;font-size:14px}.donut-callout-label,.donut-center-value{font-weight:bold}.donut-center-label{fill:#6B7F94;font-size:9px}' +
+        '.tone-midnight{background:#0D274D}.tone-sky{background:#00BCEB}.tone-green{background:#74BF4B}.chart-legend{list-style:none;padding-left:0}.chart-legend li{margin:4pt 0}.legend-marker{display:inline-block;width:7pt;height:7pt;margin-right:3pt}.legend-value{font-weight:bold;color:#0D274D}' +
+        'table{width:100%;border-collapse:collapse;table-layout:fixed;margin:12pt 0}th{background:#0D274D;color:#fff;text-align:left}' +
+        'th,td{border:1px solid #DDE3EA;padding:7pt;vertical-align:top;word-break:normal;overflow-wrap:break-word}th:nth-child(1){width:17%}th:nth-child(2){width:25%}th:nth-child(3){width:18%}th:nth-child(4){width:40%}' +
+        'li,p{font-size:10pt}.report-table-wrap{width:100%}' +
+        '</style>';
+      var documentHtml = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>AI Usage Report</title>' + styles + '</head><body>' + reportHtml + '</body></html>';
+      var blob = new Blob(['\ufeff', documentHtml], { type: 'application/msword;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = 'ai-usage-report-' + latestPeriod + '.doc';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      status('Word-compatible report downloaded with embedded charts.', 'success');
+    }).catch(function (error) {
+      status('Word export failed: ' + error.message, 'error');
+    });
+  }
+
+  function printReport() {
+    if (!latestReport) return;
+    setReportView('formatted');
+    status('Preparing chart images for PDF…', '');
+    chartImagesForExport().then(function (chartImages) {
+      installPrintChartImages(chartImages);
+      status('Charts prepared. Choose Save as PDF in the print dialog.', 'success');
+      window.setTimeout(function () { window.print(); }, 0);
+    }).catch(function (error) {
+      status('PDF preparation failed: ' + error.message, 'error');
+    });
+  }
+
+  function openCircuit() {
+    var value = byId('dashboard-url').value.trim();
+    try {
+      var target = new URL(value);
+      if (target.protocol !== 'https:') throw new Error();
+      window.open(target.href, '_blank', 'noopener,noreferrer');
+    } catch (_error) {
+      status('Enter a valid HTTPS Circuit dashboard URL.', 'error');
+    }
+  }
+
+  function captureStatus(message, type) {
+    var node = byId('circuit-capture-status');
+    node.textContent = message;
+    node.className = 'inline-status' + (type ? ' ' + type : '');
+  }
+
+  function metricCardText(text, labelPattern, otherLabelPattern) {
+    var label = text.match(new RegExp(labelPattern, 'i'));
+    if (!label) return '';
+    var card = text.slice((label.index || 0) + label[0].length);
+    var boundary = card.match(new RegExp(otherLabelPattern, 'i'));
+    if (boundary) card = card.slice(0, boundary.index);
+    return card.slice(0, 600);
+  }
+
+  function matchMonthToDateValue(card, valuePattern) {
+    if (!card) return null;
+    var windowPattern = '(?:month[ -]?to[ -]?date|mtd)';
+    var valueBeforeWindow = new RegExp('(?:^|\\n)\\s*(' + valuePattern + ')\\s*(?:\\n\\s*)?' + windowPattern + '(?:\\s|$)', 'im');
+    var windowBeforeValue = new RegExp('(?:^|\\n)\\s*' + windowPattern + '\\s*(?:\\n\\s*)?(' + valuePattern + ')(?:\\s|$)', 'im');
+    return card.match(valueBeforeWindow) || card.match(windowBeforeValue);
+  }
+
+  function parseCircuitDashboardText(text) {
+    var normalized = String(text || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ');
+    byId('circuit-tokens').value = '';
+    byId('circuit-cost').value = '';
+    circuitCaptureMethod = 'direct dashboard entry';
+    var tokenCard = metricCardText(normalized, 'tokens?\\s*(?:used|usage)?', 'approximate\\s+cost');
+    var costCard = metricCardText(normalized, 'approximate\\s+cost', 'tokens?\\s*(?:used|usage)?');
+    var tokenMatch = matchMonthToDateValue(tokenCard, '[0-9][0-9,]*');
+    var costMatch = matchMonthToDateValue(costCard, '\\$?\\s*[0-9][0-9,]*(?:\\.[0-9]{1,4})?');
+    if (!tokenMatch && !costMatch) {
+      captureStatus('No month-to-date Tokens Used or Approximate Cost values were found. Previous values were cleared. Copy the complete dashboard cards, including each value and its Month-to-date label, or enter the figures manually.', 'error');
+      return;
+    }
+    if (tokenMatch) byId('circuit-tokens').value = tokenMatch[1].replace(/[^0-9]/g, '');
+    if (costMatch) byId('circuit-cost').value = costMatch[1].replace(/[$,\s]/g, '');
+    var direct = document.querySelector('input[name="circuit-mode"][value="direct"]');
+    direct.checked = true;
+    byId('circuit-window-kind').value = 'month_to_date';
+    circuitCaptureMethod = 'parsed from user-copied dashboard text';
+    byId('circuit-confirmed').checked = true;
+    updateCircuitMode();
+    var found = [];
+    if (tokenMatch) found.push('tokens');
+    if (costMatch) found.push('approximate cost');
+    if (tokenMatch && costMatch) {
+      captureStatus('Extracted month-to-date tokens and approximate cost. Quarter-to-date values were ignored. The review confirmation is selected automatically; verify the values before generating the report.', 'success');
+    } else {
+      var missing = tokenMatch ? 'approximate cost' : 'tokens';
+      captureStatus('Extracted ' + found.join(' and ') + ', but month-to-date ' + missing + ' was not found and its previous value was cleared. Copy the complete dashboard cards or enter the missing figure manually.', 'error');
+    }
+  }
+
+  function selectPath(kind, targetId) {
+    if (!backendReady) {
+      status('File and folder detection require the local application. Launch it and use the 127.0.0.1 address it opens.', 'error');
+      return;
+    }
+    var button = kind === 'file' ? byId('browse-bedrock') : byId('browse-codex');
+    button.disabled = true;
+    fetch('/api/select-path', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: kind })
+    })
+      .then(function (response) {
+        return response.json().then(function (body) {
+          if (!response.ok) throw new Error(body.error || 'Could not open the local path selector.');
+          return body;
+        });
+      })
+      .then(function (result) {
+        if (result.path) {
+          byId(targetId).value = result.path;
+          if (targetId === 'bedrock-script') {
+            var bedrockStatus = byId('bedrock-detection-status');
+            bedrockStatus.textContent = 'Collector selected manually. The app will use this file for the current run.';
+            bedrockStatus.className = 'inline-status success';
+            byId('lambda-url').value = result.lambda_url || '';
+            var lambdaStatus = byId('lambda-detection-status');
+            if (result.lambda_url) {
+              lambdaStatus.textContent = 'Updated automatically from the selected collector. Verify this URL before approving egress.';
+              lambdaStatus.className = 'inline-status success';
+            } else {
+              lambdaStatus.textContent = 'The selected collector has no configured Lambda URL. Enter the verified Function URL supplied by the collector owner.';
+              lambdaStatus.className = 'inline-status';
+            }
+          }
+        }
+      })
+      .catch(function (error) { status(error.message + ' Enter the path manually.', 'error'); })
+      .finally(function () { button.disabled = false; });
+  }
+
+  function openAbout() {
+    var dialog = byId('about-dialog');
+    if (dialog.showModal) dialog.showModal();
+    else dialog.setAttribute('open', '');
+  }
+
+  function closeAbout() {
+    var dialog = byId('about-dialog');
+    if (dialog.close) dialog.close();
+    else dialog.removeAttribute('open');
+  }
+
+  document.querySelectorAll('input[name="credential-mode"]').forEach(function (node) {
+    node.addEventListener('change', updateCredentialMode);
+  });
+  document.querySelectorAll('input[name="circuit-mode"]').forEach(function (node) {
+    node.addEventListener('change', updateCircuitMode);
+  });
+  byId('period-mode').addEventListener('change', applyPeriodPreset);
+  ['start-date', 'end-date'].forEach(function (id) {
+    byId(id).addEventListener('change', function () { byId('period-mode').value = 'custom'; });
+  });
+  byId('timezone-select').addEventListener('change', updateTimezoneMode);
+  byId('run-report').addEventListener('click', runReport);
+  byId('copy-report').addEventListener('click', copyReport);
+  byId('download-report').addEventListener('click', downloadReport);
+  byId('download-word').addEventListener('click', downloadWord);
+  byId('print-report').addEventListener('click', printReport);
+  byId('open-circuit').addEventListener('click', openCircuit);
+  byId('circuit-page-text').addEventListener('input', function () {
+    window.clearTimeout(circuitParseTimer);
+    var value = byId('circuit-page-text').value;
+    if (!value.trim()) {
+      captureStatus('', '');
+      return;
+    }
+    captureStatus('Dashboard text pasted. Extracting month-to-date totals…', '');
+    circuitParseTimer = window.setTimeout(function () { parseCircuitDashboardText(value); }, 150);
+  });
+  byId('browse-bedrock').addEventListener('click', function () { selectPath('file', 'bedrock-script'); });
+  byId('browse-codex').addEventListener('click', function () { selectPath('directory', 'sessions-dir'); });
+  byId('quit-app').addEventListener('click', quitApp);
+  byId('open-about').addEventListener('click', openAbout);
+  byId('close-about').addEventListener('click', closeAbout);
+  byId('view-formatted').addEventListener('click', function () { setReportView('formatted'); });
+  byId('view-markdown').addEventListener('click', function () { setReportView('markdown'); });
+  updateCredentialMode();
+  updateCircuitMode();
+  byId('local-app-url').textContent = localBackendCandidate
+    ? window.location.origin + '/'
+    : 'preview only — start the app to receive a local 127.0.0.1 address';
+  window.addEventListener('pagehide', closeLifecycle);
+  startLifecycle();
+  loadDefaults();
+})();
+</script>
+</body>
+</html>
